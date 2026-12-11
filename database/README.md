@@ -8,6 +8,7 @@ applied once, in order, as one migration (applied directly to Supabase so far).
 | --- | --- |
 | `phase-1-foundation.sql` | Organisations, settings, roles, profiles, projects, project members, audit log, RLS, sign-up RPCs |
 | `phase-2-site-operations.sql` | BOQ items, workers, attendance, DPRs with BOQ work rows, photos (private storage bucket), approval history, `save_dpr` / `decide_dpr` / `punch_worker` / `punch_all` / `boq_progress` |
+| `phase-3-material-purchase.sql` | Suppliers and contractors, material master, material requests, purchase orders with GST, goods receipts (GRN), stock issues, document numbers (MR-001, PO-001, GRN-001), `save_mr` / `decide_mr` / `save_po` / `decide_po` / `set_po_closed` / `receive_grn` / `stock_summary` / `po_item_received` |
 
 ## Phase 2 rules worth knowing
 
@@ -22,6 +23,22 @@ applied once, in order, as one migration (applied directly to Supabase so far).
 - BOQ progress counts approved DPRs only; `reported_qty` also includes pending ones.
 - Photos live in the private `dpr-photos` bucket under `org_id/project_id/dpr_id/`.
   Storage policies check the same rights as the DPR.
+
+## Phase 3 rules worth knowing
+
+- Document numbers run per project and per kind, from a counter table users can't
+  read or write (`next_doc_no`). Numbers are never reused, even after a delete.
+- A request (MR) from someone without Material Approve waits as `pending` when the
+  org requires MR approval. A PO can only be raised against an `approved` request,
+  which then becomes `ordered`; deleting the PO releases it back to `approved`.
+- A PO from someone without Purchase Approve waits as `pending` when the org
+  requires PO approval. Once anything is received against it the PO is locked: it
+  can't be edited, returned or deleted, only closed.
+- Receipts (stock `in`) are written only by `receive_grn()`, against an approved,
+  open PO (no more than ordered unless `allow_excess`) or directly without a PO.
+  Issues (stock `out`) are plain inserts guarded by RLS. Dates can't be in the future.
+- `stock_summary()` gives balance and value at weighted average receipt rate,
+  optionally as of a date, and lists materials below their reorder level.
 
 ## Tenancy and security model
 
@@ -65,4 +82,13 @@ psql -d dpr360_test2 -v ON_ERROR_STOP=1 \
   -f database/phase-2-site-operations.sql \
   -f database/tests/phase-2-site-ops.test.sql
 # last line printed: ALL PHASE 2 TESTS PASSED
+
+createdb dpr360_test3
+psql -d dpr360_test3 -v ON_ERROR_STOP=1 \
+  -f database/tests/supabase-shim.sql \
+  -f database/phase-1-foundation.sql \
+  -f database/phase-2-site-operations.sql \
+  -f database/phase-3-material-purchase.sql \
+  -f database/tests/phase-3-material.test.sql
+# last line printed: ALL PHASE 3 TESTS PASSED
 ```
