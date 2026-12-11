@@ -1,12 +1,27 @@
 # Database
 
 The schema for DPR 360 lives here as plain SQL, one file per phase. Each file is
-applied once, as one migration, through Lovable (see `AGENTS.md`: schema changes
-go through Lovable, not `supabase/migrations/` by hand).
+applied once, in order, as one migration (applied directly to Supabase so far).
+`supabase/migrations/` is not edited by hand (see `AGENTS.md`).
 
 | File | What it creates |
 | --- | --- |
 | `phase-1-foundation.sql` | Organisations, settings, roles, profiles, projects, project members, audit log, RLS, sign-up RPCs |
+| `phase-2-site-operations.sql` | BOQ items, workers, attendance, DPRs with BOQ work rows, photos (private storage bucket), approval history, `save_dpr` / `decide_dpr` / `punch_worker` / `punch_all` / `boq_progress` |
+
+## Phase 2 rules worth knowing
+
+- DPRs are written only through `save_dpr()` and `decide_dpr()`; direct inserts and
+  updates are revoked. A DPR from someone without Approve waits as `pending` when
+  the org requires DPR approval; an approved DPR is locked except for approvers.
+- Work rows must use a BOQ item of the same project (composite foreign key), and a
+  BOQ item used in any DPR can't be deleted.
+- Punches use the database clock and the organisation's time zone
+  (`org_settings.time_zone`, default Asia/Kolkata) to decide the work date. Labour
+  users punch only for the worker linked to their login (`profiles.worker_id`).
+- BOQ progress counts approved DPRs only; `reported_qty` also includes pending ones.
+- Photos live in the private `dpr-photos` bucket under `org_id/project_id/dpr_id/`.
+  Storage policies check the same rights as the DPR.
 
 ## Tenancy and security model
 
@@ -42,4 +57,12 @@ psql -d dpr360_test -v ON_ERROR_STOP=1 \
   -f database/phase-1-foundation.sql \
   -f database/tests/phase-1-rls.test.sql
 # last line printed: ALL PHASE 1 TESTS PASSED
+
+createdb dpr360_test2
+psql -d dpr360_test2 -v ON_ERROR_STOP=1 \
+  -f database/tests/supabase-shim.sql \
+  -f database/phase-1-foundation.sql \
+  -f database/phase-2-site-operations.sql \
+  -f database/tests/phase-2-site-ops.test.sql
+# last line printed: ALL PHASE 2 TESTS PASSED
 ```

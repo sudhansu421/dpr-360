@@ -85,6 +85,23 @@ alter table public.profiles
   references public.workers (id, org_id) on delete set null (worker_id);
 create unique index profiles_worker_uniq on public.profiles (worker_id) where worker_id is not null;
 
+-- Nobody links or unlinks their own login to a worker (that would let them punch as someone else).
+create or replace function public.tg_guard_profile_worker()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if auth.uid() is not null and new.id = auth.uid() and new.worker_id is distinct from old.worker_id then
+    raise exception 'cannot_change_self' using errcode = 'insufficient_privilege',
+      hint = 'You cannot link your own login to a worker.';
+  end if;
+  return new;
+end;
+$$;
+create trigger guard_profile_worker before update of worker_id on public.profiles
+  for each row execute function public.tg_guard_profile_worker();
+
 create table public.attendance (
   id          uuid primary key default gen_random_uuid(),
   org_id      uuid not null default public.current_org_id(),

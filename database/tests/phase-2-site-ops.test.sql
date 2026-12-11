@@ -259,7 +259,9 @@ select set_config('test.w_shyam', (select id::text from public.workers where nam
 update public.workers set is_active = false where name = 'Gopal';
 
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.expect_error(format($$update public.profiles set worker_id = %L where login_name = 'asha'$$, current_setting('test.w_ramu')), 'cannot_change_self');
 update public.profiles set worker_id = current_setting('test.w_shyam')::uuid where login_name = 'lalu';
+select pg_temp.expect_error(format($$update public.profiles set worker_id = %L where login_name = 'priya'$$, current_setting('test.w_shyam')), '%profiles_worker_uniq%');
 
 -- labour user punches self only
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a5');
@@ -299,7 +301,8 @@ select pg_temp.expect_error(format($$select public.punch_worker(%L, 'out')$$, cu
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 select pg_temp.check((select count(*) from public.workers) = 0, 'other org sees no workers');
 select pg_temp.expect_error(format($$select public.punch_worker(%L, 'out')$$, current_setting('test.w_ramu')), 'not_found');
-select pg_temp.expect_error(format($$update public.profiles set worker_id = %L$$, current_setting('test.w_ramu')), '%foreign key%');
+select pg_temp.as_service();
+select pg_temp.expect_error(format($$update public.profiles set worker_id = %L where login_name = 'bala'$$, current_setting('test.w_ramu')), '%profiles_worker_same_org%');
 
 -- ---------------------------------------------------------------------
 -- 5. Context, audit, delete

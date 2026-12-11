@@ -31,6 +31,7 @@ export interface OrgSettings {
   approve_mr: boolean;
   approve_po: boolean;
   approve_payment: boolean;
+  time_zone: string;
 }
 
 export interface MyContext {
@@ -40,6 +41,8 @@ export interface MyContext {
   needs_onboarding?: boolean;
   blocked?: "inactive" | "suspended" | null;
   is_platform_admin?: boolean;
+  /** the organisation's calendar date, YYYY-MM-DD */
+  today?: string;
   profile?: {
     id: string;
     full_name: string;
@@ -47,6 +50,7 @@ export interface MyContext {
     email: string | null;
     phone: string | null;
     all_projects: boolean;
+    worker_id: string | null;
   };
   org?: { id: string; name: string; org_code: string; status: string; plan: string };
   role?: { id: string; key: string; name: string; is_locked: boolean; permissions: Permissions };
