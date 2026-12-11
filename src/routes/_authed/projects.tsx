@@ -1,0 +1,348 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { PageHeader } from "@/components/app/PageHeader";
+import { RequirePerm } from "@/components/app/RequirePerm";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { supabase } from "@/integrations/supabase/client";
+import { PROJECTS_QUERY_KEY, useCurrentProject, type Project } from "@/lib/current-project";
+import { friendlyError } from "@/lib/domain/errors";
+import {
+  emptyProjectForm,
+  formatInr,
+  PROJECT_STATUSES,
+  projectFormSchema,
+  type ProjectFormValues,
+} from "@/lib/domain/project";
+import { useSession } from "@/lib/session";
+
+export const Route = createFileRoute("/_authed/projects")({
+  head: () => ({ meta: [{ title: "Projects · DPR 360" }] }),
+  component: () => (
+    <RequirePerm module="projects">
+      <ProjectsPage />
+    </RequirePerm>
+  ),
+});
+
+function toForm(p: Project): ProjectFormValues {
+  return {
+    name: p.name,
+    code: p.code ?? "",
+    location: p.location ?? "",
+    client: p.client ?? "",
+    start_date: p.start_date ?? "",
+    end_date: p.end_date ?? "",
+    contract_value: p.contract_value === null ? "" : String(p.contract_value),
+    status: p.status as ProjectFormValues["status"],
+    engineer_name: p.engineer_name ?? "",
+    pm_name: p.pm_name ?? "",
+  };
+}
+
+const fmtDate = (d: string | null) => (d ? d.split("-").reverse().join("-") : "—");
+
+function ProjectsPage() {
+  const { can } = useSession();
+  const { projects, loading } = useCurrentProject();
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState<Project | "new" | null>(null);
+  const [deleting, setDeleting] = useState<Project | null>(null);
+
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const { error, count } = await supabase
+        .from("projects")
+        .delete({ count: "exact" })
+        .eq("id", id);
+      if (error) throw error;
+      if (count === 0) throw new Error("not_allowed");
+    },
+    onSuccess: async () => {
+      toast.success("Project deleted.");
+      setDeleting(null);
+      await queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY });
+    },
+    onError: (err) => toast.error(friendlyError(err)),
+  });
+
+  return (
+    <>
+      <PageHeader
+        title="Projects / Sites"
+        description="Each project is one site. Users see only the projects they're given, unless they have access to all."
+        actions={
+          can("projects", "c") ? (
+            <Button onClick={() => setEditing("new")}>
+              <Plus className="mr-1 size-4" /> New project
+            </Button>
+          ) : null
+        }
+      />
+      <Card className="overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead className="hidden md:table-cell">Location</TableHead>
+              <TableHead className="hidden lg:table-cell">Client</TableHead>
+              <TableHead className="hidden lg:table-cell">Start → Target</TableHead>
+              <TableHead className="hidden md:table-cell text-right">Contract value</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="w-24" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableRow>
+                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
+                  Loading…
+                </TableCell>
+              </TableRow>
+            ) : projects.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
+                  No projects yet.
+                </TableCell>
+              </TableRow>
+            ) : (
+              projects.map((p) => (
+                <TableRow key={p.id}>
+                  <TableCell>
+                    <div className="font-medium">{p.name}</div>
+                    {p.code ? <div className="text-xs text-muted-foreground">{p.code}</div> : null}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">{p.location || "—"}</TableCell>
+                  <TableCell className="hidden lg:table-cell">{p.client || "—"}</TableCell>
+                  <TableCell className="hidden lg:table-cell whitespace-nowrap">
+                    {fmtDate(p.start_date)} → {fmtDate(p.end_date)}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell text-right tabular-nums">
+                    {formatInr(p.contract_value)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={p.status === "ongoing" ? "default" : "secondary"}>
+                      {PROJECT_STATUSES.find((s) => s.value === p.status)?.label ?? p.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right whitespace-nowrap">
+                    {can("projects", "e") ? (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Edit ${p.name}`}
+                        onClick={() => setEditing(p)}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                    ) : null}
+                    {can("projects", "d") ? (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Delete ${p.name}`}
+                        onClick={() => setDeleting(p)}
+                      >
+                        <Trash2 className="size-4 text-destructive" />
+                      </Button>
+                    ) : null}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </Card>
+
+      {editing ? (
+        <ProjectDialog
+          project={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
+
+      <AlertDialog open={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete {deleting?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes the project and everyone's access to it. Later, its DPRs and entries will
+              be deleted with it. This can't be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(e) => {
+                e.preventDefault();
+                if (deleting) remove.mutate(deleting.id);
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+function ProjectDialog({ project, onClose }: { project: Project | null; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const { setCurrent, projects } = useCurrentProject();
+  const [form, setForm] = useState<ProjectFormValues>(project ? toForm(project) : emptyProjectForm);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const set = <K extends keyof ProjectFormValues>(key: K, value: ProjectFormValues[K]) =>
+    setForm((f) => ({ ...f, [key]: value }));
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const parsed = projectFormSchema.safeParse(form);
+      if (!parsed.success) {
+        const next: Record<string, string> = {};
+        for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.message;
+        setErrors(next);
+        throw new Error("invalid");
+      }
+      setErrors({});
+      if (project) {
+        const { error } = await supabase.from("projects").update(parsed.data).eq("id", project.id);
+        if (error) throw error;
+        return project.id;
+      }
+      const { data, error } = await supabase
+        .from("projects")
+        .insert(parsed.data)
+        .select("id")
+        .single();
+      if (error) throw error;
+      return data.id;
+    },
+    onSuccess: async (id) => {
+      toast.success(project ? "Project updated." : "Project created.");
+      await queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY });
+      if (!project && projects.length === 0) setCurrent(id);
+      onClose();
+    },
+    onError: (err) => {
+      if (err instanceof Error && err.message === "invalid") return;
+      toast.error(friendlyError(err));
+    },
+  });
+
+  const field = (
+    key: keyof ProjectFormValues,
+    label: string,
+    props: React.ComponentProps<typeof Input> = {},
+  ) => (
+    <div className="space-y-1.5">
+      <Label htmlFor={`pf-${key}`}>{label}</Label>
+      <Input
+        id={`pf-${key}`}
+        value={form[key]}
+        onChange={(e) => set(key, e.target.value as never)}
+        aria-invalid={Boolean(errors[key])}
+        {...props}
+      />
+      {errors[key] ? <p className="text-xs text-destructive">{errors[key]}</p> : null}
+    </div>
+  );
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{project ? "Edit project" : "New project"}</DialogTitle>
+        </DialogHeader>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate();
+          }}
+          className="space-y-4"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              {field("name", "Project / site name *", { autoFocus: true })}
+            </div>
+            {field("code", "Project code")}
+            {field("client", "Client")}
+            <div className="sm:col-span-2">{field("location", "Location / address")}</div>
+            {field("start_date", "Start date", { type: "date" })}
+            {field("end_date", "Target completion", { type: "date" })}
+            {field("contract_value", "Contract value (₹)", { inputMode: "decimal" })}
+            <div className="space-y-1.5">
+              <Label>Status</Label>
+              <Select
+                value={form.status}
+                onValueChange={(v) => set("status", v as ProjectFormValues["status"])}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PROJECT_STATUSES.map((s) => (
+                    <SelectItem key={s.value} value={s.value}>
+                      {s.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {field("engineer_name", "Site engineer (printed on DPR)")}
+            {field("pm_name", "Project manager (printed on DPR)")}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending ? "Saving…" : "Save"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
