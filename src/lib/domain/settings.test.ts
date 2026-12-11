@@ -11,6 +11,7 @@ const base = {
   half_day_hours: "4",
   ot_rate: "1",
   idle_minutes: "60",
+  time_zone: "Asia/Kolkata",
   approve_dpr: true,
   approve_mr: true,
   approve_po: true,
@@ -31,6 +32,9 @@ describe("orgSettingsSchema", () => {
   it("rejects a half day that is not shorter than a full day", () => {
     const r = orgSettingsSchema.safeParse({ ...base, half_day_hours: "8" });
     expect(r.success).toBe(false);
+  });
+  it("rejects an unknown time zone", () => {
+    expect(orgSettingsSchema.safeParse({ ...base, time_zone: "Mars/Olympus" }).success).toBe(false);
   });
   it("rejects a malformed GSTIN", () => {
     expect(orgSettingsSchema.safeParse({ ...base, gstin: "123" }).success).toBe(false);

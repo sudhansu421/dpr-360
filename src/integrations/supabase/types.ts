@@ -60,6 +60,7 @@ export type Database = {
       };
       org_settings: {
         Row: {
+          time_zone: string;
           address: string | null;
           approve_dpr: boolean;
           approve_mr: boolean;
@@ -80,6 +81,7 @@ export type Database = {
           updated_by: string | null;
         };
         Insert: {
+          time_zone?: string;
           address?: string | null;
           approve_dpr?: boolean;
           approve_mr?: boolean;
@@ -100,6 +102,7 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          time_zone?: string;
           address?: string | null;
           approve_dpr?: boolean;
           approve_mr?: boolean;
@@ -185,6 +188,7 @@ export type Database = {
       };
       profiles: {
         Row: {
+          worker_id: string | null;
           all_projects: boolean;
           email: string | null;
           full_name: string;
@@ -201,6 +205,7 @@ export type Database = {
           updated_by: string | null;
         };
         Insert: {
+          worker_id?: string | null;
           all_projects?: boolean;
           email?: string | null;
           full_name: string;
@@ -217,6 +222,7 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          worker_id?: string | null;
           all_projects?: boolean;
           email?: string | null;
           full_name?: string;
@@ -403,11 +409,452 @@ export type Database = {
           },
         ];
       };
+      approval_history: {
+        Row: {
+          action: string;
+          at: string;
+          by_name: string | null;
+          by_user: string | null;
+          entity: string;
+          entity_id: string;
+          id: number;
+          note: string | null;
+          org_id: string;
+        };
+        Insert: {
+          action: string;
+          at?: string;
+          by_name?: string | null;
+          by_user?: string | null;
+          entity: string;
+          entity_id: string;
+          id?: number;
+          note?: string | null;
+          org_id: string;
+        };
+        Update: {
+          action?: string;
+          at?: string;
+          by_name?: string | null;
+          by_user?: string | null;
+          entity?: string;
+          entity_id?: string;
+          id?: number;
+          note?: string | null;
+          org_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "approval_history_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      attendance: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          in_at: string;
+          in_lat: number | null;
+          in_lng: number | null;
+          note: string | null;
+          org_id: string;
+          out_at: string | null;
+          out_lat: number | null;
+          out_lng: number | null;
+          project_id: string;
+          self_marked: boolean;
+          updated_at: string;
+          updated_by: string | null;
+          work_date: string;
+          worker_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          in_at: string;
+          in_lat?: number | null;
+          in_lng?: number | null;
+          note?: string | null;
+          org_id?: string;
+          out_at?: string | null;
+          out_lat?: number | null;
+          out_lng?: number | null;
+          project_id: string;
+          self_marked?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+          work_date: string;
+          worker_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          in_at?: string;
+          in_lat?: number | null;
+          in_lng?: number | null;
+          note?: string | null;
+          org_id?: string;
+          out_at?: string | null;
+          out_lat?: number | null;
+          out_lng?: number | null;
+          project_id?: string;
+          self_marked?: boolean;
+          updated_at?: string;
+          updated_by?: string | null;
+          work_date?: string;
+          worker_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "attendance_project_id_org_id_fkey";
+            columns: ["project_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "attendance_worker_id_project_id_fkey";
+            columns: ["worker_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "workers";
+            referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
+      cost_codes: {
+        Row: {
+          budget: number | null;
+          code: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          name: string;
+          org_id: string;
+          project_id: string;
+          qty: number;
+          rate: number;
+          sort: number;
+          unit: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          budget?: number | null;
+          code: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name: string;
+          org_id?: string;
+          project_id: string;
+          qty?: number;
+          rate?: number;
+          sort?: number;
+          unit: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          budget?: number | null;
+          code?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name?: string;
+          org_id?: string;
+          project_id?: string;
+          qty?: number;
+          rate?: number;
+          sort?: number;
+          unit?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cost_codes_project_id_org_id_fkey";
+            columns: ["project_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
+      dpr_items: {
+        Row: {
+          cost_code_id: string;
+          dpr_id: string;
+          id: string;
+          labour_nos: number | null;
+          location: string | null;
+          org_id: string;
+          project_id: string;
+          qty: number;
+          remarks: string | null;
+          sort: number;
+        };
+        Insert: {
+          cost_code_id: string;
+          dpr_id: string;
+          id?: string;
+          labour_nos?: number | null;
+          location?: string | null;
+          org_id: string;
+          project_id: string;
+          qty: number;
+          remarks?: string | null;
+          sort?: number;
+        };
+        Update: {
+          cost_code_id?: string;
+          dpr_id?: string;
+          id?: string;
+          labour_nos?: number | null;
+          location?: string | null;
+          org_id?: string;
+          project_id?: string;
+          qty?: number;
+          remarks?: string | null;
+          sort?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dpr_items_cost_code_id_project_id_fkey";
+            columns: ["cost_code_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "cost_codes";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "dpr_items_dpr_id_project_id_fkey";
+            columns: ["dpr_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "dprs";
+            referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
+      dpr_photos: {
+        Row: {
+          caption: string | null;
+          created_at: string;
+          created_by: string | null;
+          dpr_id: string;
+          id: string;
+          lat: number | null;
+          lng: number | null;
+          org_id: string;
+          project_id: string;
+          storage_path: string;
+          taken_at: string | null;
+        };
+        Insert: {
+          caption?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          dpr_id: string;
+          id?: string;
+          lat?: number | null;
+          lng?: number | null;
+          org_id?: string;
+          project_id: string;
+          storage_path: string;
+          taken_at?: string | null;
+        };
+        Update: {
+          caption?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          dpr_id?: string;
+          id?: string;
+          lat?: number | null;
+          lng?: number | null;
+          org_id?: string;
+          project_id?: string;
+          storage_path?: string;
+          taken_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dpr_photos_dpr_id_project_id_fkey";
+            columns: ["dpr_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "dprs";
+            referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
+      dprs: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          hindrance: string | null;
+          id: string;
+          org_id: string;
+          plan_tomorrow: string | null;
+          prepared_by: string | null;
+          project_id: string;
+          report_date: string;
+          safety: string | null;
+          status: string;
+          updated_at: string;
+          updated_by: string | null;
+          visitors: string | null;
+          weather: string;
+        };
+        Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          hindrance?: string | null;
+          id?: string;
+          org_id?: string;
+          plan_tomorrow?: string | null;
+          prepared_by?: string | null;
+          project_id: string;
+          report_date: string;
+          safety?: string | null;
+          status?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          visitors?: string | null;
+          weather?: string;
+        };
+        Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          hindrance?: string | null;
+          id?: string;
+          org_id?: string;
+          plan_tomorrow?: string | null;
+          prepared_by?: string | null;
+          project_id?: string;
+          report_date?: string;
+          safety?: string | null;
+          status?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          visitors?: string | null;
+          weather?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dprs_project_id_org_id_fkey";
+            columns: ["project_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
+      workers: {
+        Row: {
+          contractor_name: string | null;
+          created_at: string;
+          created_by: string | null;
+          daily_wage: number;
+          id: string;
+          id_ref: string | null;
+          is_active: boolean;
+          name: string;
+          org_id: string;
+          phone: string | null;
+          project_id: string;
+          trade: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          contractor_name?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          daily_wage?: number;
+          id?: string;
+          id_ref?: string | null;
+          is_active?: boolean;
+          name: string;
+          org_id?: string;
+          phone?: string | null;
+          project_id: string;
+          trade?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          contractor_name?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          daily_wage?: number;
+          id?: string;
+          id_ref?: string | null;
+          is_active?: boolean;
+          name?: string;
+          org_id?: string;
+          phone?: string | null;
+          project_id?: string;
+          trade?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workers_project_id_org_id_fkey";
+            columns: ["project_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      boq_progress: {
+        Args: { p_project_id: string };
+        Returns: {
+          budget: number;
+          code: string;
+          cost_code_id: string;
+          done_qty: number;
+          name: string;
+          pct_done: number | null;
+          qty: number;
+          rate: number;
+          reported_qty: number;
+          sort: number;
+          unit: string;
+        }[];
+      };
+      can_edit_dpr: { Args: { p_dpr_id: string }; Returns: boolean };
+      decide_dpr: {
+        Args: { p_decision: string; p_dpr_id: string; p_note?: string };
+        Returns: undefined;
+      };
+      my_worker_id: { Args: never; Returns: string };
+      org_today: { Args: { p_org_id: string }; Returns: string };
+      punch_all: {
+        Args: { p_kind: string; p_lat?: number; p_lng?: number; p_project_id: string };
+        Returns: number;
+      };
+      punch_worker: {
+        Args: { p_kind: string; p_lat?: number; p_lng?: number; p_worker_id: string };
+        Returns: Database["public"]["Tables"]["attendance"]["Row"];
+      };
+      save_dpr: { Args: { p_dpr: Json }; Returns: Json };
       can_access_project: { Args: { p_project_id: string }; Returns: boolean };
       create_organization: {
         Args: {

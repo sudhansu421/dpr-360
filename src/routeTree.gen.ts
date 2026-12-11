@@ -15,10 +15,18 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedApprovalsRouteImport } from './routes/_authed/approvals'
 import { Route as AuthedAuditRouteImport } from './routes/_authed/audit'
+import { Route as AuthedBoqRouteImport } from './routes/_authed/boq'
+import { Route as AuthedLabourRouteImport } from './routes/_authed/labour'
+import { Route as AuthedMyAttendanceRouteImport } from './routes/_authed/my-attendance'
 import { Route as AuthedProjectsRouteImport } from './routes/_authed/projects'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
 import { Route as AuthedUsersRouteImport } from './routes/_authed/users'
+import { Route as AuthedDprIndexRouteImport } from './routes/_authed/dpr/index'
+import { Route as AuthedDprNewRouteImport } from './routes/_authed/dpr/new'
+import { Route as AuthedDprDprIdIndexRouteImport } from './routes/_authed/dpr/$dprId/index'
+import { Route as AuthedDprDprIdEditRouteImport } from './routes/_authed/dpr/$dprId/edit'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -49,9 +57,29 @@ const AuthedIndexRoute = AuthedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedApprovalsRoute = AuthedApprovalsRouteImport.update({
+  id: '/approvals',
+  path: '/approvals',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedAuditRoute = AuthedAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedBoqRoute = AuthedBoqRouteImport.update({
+  id: '/boq',
+  path: '/boq',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedLabourRoute = AuthedLabourRouteImport.update({
+  id: '/labour',
+  path: '/labour',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedMyAttendanceRoute = AuthedMyAttendanceRouteImport.update({
+  id: '/my-attendance',
+  path: '/my-attendance',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedProjectsRoute = AuthedProjectsRouteImport.update({
@@ -69,6 +97,26 @@ const AuthedUsersRoute = AuthedUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedDprIndexRoute = AuthedDprIndexRouteImport.update({
+  id: '/dpr/',
+  path: '/dpr/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedDprNewRoute = AuthedDprNewRouteImport.update({
+  id: '/dpr/new',
+  path: '/dpr/new',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedDprDprIdIndexRoute = AuthedDprDprIdIndexRouteImport.update({
+  id: '/dpr/$dprId/',
+  path: '/dpr/$dprId/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedDprDprIdEditRoute = AuthedDprDprIdEditRouteImport.update({
+  id: '/dpr/$dprId/edit',
+  path: '/dpr/$dprId/edit',
+  getParentRoute: () => AuthedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
@@ -76,21 +124,37 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/approvals': typeof AuthedApprovalsRoute
   '/audit': typeof AuthedAuditRoute
+  '/boq': typeof AuthedBoqRoute
+  '/labour': typeof AuthedLabourRoute
+  '/my-attendance': typeof AuthedMyAttendanceRoute
   '/projects': typeof AuthedProjectsRoute
   '/settings': typeof AuthedSettingsRoute
   '/users': typeof AuthedUsersRoute
+  '/dpr/new': typeof AuthedDprNewRoute
+  '/dpr/': typeof AuthedDprIndexRoute
+  '/dpr/$dprId/edit': typeof AuthedDprDprIdEditRoute
+  '/dpr/$dprId/': typeof AuthedDprDprIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/approvals': typeof AuthedApprovalsRoute
   '/audit': typeof AuthedAuditRoute
+  '/boq': typeof AuthedBoqRoute
+  '/labour': typeof AuthedLabourRoute
+  '/my-attendance': typeof AuthedMyAttendanceRoute
   '/projects': typeof AuthedProjectsRoute
   '/settings': typeof AuthedSettingsRoute
   '/users': typeof AuthedUsersRoute
   '/': typeof AuthedIndexRoute
+  '/dpr/new': typeof AuthedDprNewRoute
+  '/dpr': typeof AuthedDprIndexRoute
+  '/dpr/$dprId/edit': typeof AuthedDprDprIdEditRoute
+  '/dpr/$dprId': typeof AuthedDprDprIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -99,11 +163,19 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/_authed/approvals': typeof AuthedApprovalsRoute
   '/_authed/audit': typeof AuthedAuditRoute
+  '/_authed/boq': typeof AuthedBoqRoute
+  '/_authed/labour': typeof AuthedLabourRoute
+  '/_authed/my-attendance': typeof AuthedMyAttendanceRoute
   '/_authed/projects': typeof AuthedProjectsRoute
   '/_authed/settings': typeof AuthedSettingsRoute
   '/_authed/users': typeof AuthedUsersRoute
   '/_authed/': typeof AuthedIndexRoute
+  '/_authed/dpr/new': typeof AuthedDprNewRoute
+  '/_authed/dpr/': typeof AuthedDprIndexRoute
+  '/_authed/dpr/$dprId/edit': typeof AuthedDprDprIdEditRoute
+  '/_authed/dpr/$dprId/': typeof AuthedDprDprIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -113,21 +185,37 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/reset-password'
     | '/signup'
+    | '/approvals'
     | '/audit'
+    | '/boq'
+    | '/labour'
+    | '/my-attendance'
     | '/projects'
     | '/settings'
     | '/users'
+    | '/dpr/new'
+    | '/dpr/'
+    | '/dpr/$dprId/edit'
+    | '/dpr/$dprId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
     | '/onboarding'
     | '/reset-password'
     | '/signup'
+    | '/approvals'
     | '/audit'
+    | '/boq'
+    | '/labour'
+    | '/my-attendance'
     | '/projects'
     | '/settings'
     | '/users'
     | '/'
+    | '/dpr/new'
+    | '/dpr'
+    | '/dpr/$dprId/edit'
+    | '/dpr/$dprId'
   id:
     | '__root__'
     | '/_authed'
@@ -135,11 +223,19 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/reset-password'
     | '/signup'
+    | '/_authed/approvals'
     | '/_authed/audit'
+    | '/_authed/boq'
+    | '/_authed/labour'
+    | '/_authed/my-attendance'
     | '/_authed/projects'
     | '/_authed/settings'
     | '/_authed/users'
     | '/_authed/'
+    | '/_authed/dpr/new'
+    | '/_authed/dpr/'
+    | '/_authed/dpr/$dprId/edit'
+    | '/_authed/dpr/$dprId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -194,11 +290,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/approvals': {
+      id: '/_authed/approvals'
+      path: '/approvals'
+      fullPath: '/approvals'
+      preLoaderRoute: typeof AuthedApprovalsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/audit': {
       id: '/_authed/audit'
       path: '/audit'
       fullPath: '/audit'
       preLoaderRoute: typeof AuthedAuditRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/boq': {
+      id: '/_authed/boq'
+      path: '/boq'
+      fullPath: '/boq'
+      preLoaderRoute: typeof AuthedBoqRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/labour': {
+      id: '/_authed/labour'
+      path: '/labour'
+      fullPath: '/labour'
+      preLoaderRoute: typeof AuthedLabourRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/my-attendance': {
+      id: '/_authed/my-attendance'
+      path: '/my-attendance'
+      fullPath: '/my-attendance'
+      preLoaderRoute: typeof AuthedMyAttendanceRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/projects': {
@@ -222,23 +346,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedUsersRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/dpr/': {
+      id: '/_authed/dpr/'
+      path: '/dpr'
+      fullPath: '/dpr/'
+      preLoaderRoute: typeof AuthedDprIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/dpr/new': {
+      id: '/_authed/dpr/new'
+      path: '/dpr/new'
+      fullPath: '/dpr/new'
+      preLoaderRoute: typeof AuthedDprNewRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/dpr/$dprId/': {
+      id: '/_authed/dpr/$dprId/'
+      path: '/dpr/$dprId'
+      fullPath: '/dpr/$dprId/'
+      preLoaderRoute: typeof AuthedDprDprIdIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/dpr/$dprId/edit': {
+      id: '/_authed/dpr/$dprId/edit'
+      path: '/dpr/$dprId/edit'
+      fullPath: '/dpr/$dprId/edit'
+      preLoaderRoute: typeof AuthedDprDprIdEditRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
 interface AuthedRouteChildren {
+  AuthedApprovalsRoute: typeof AuthedApprovalsRoute
   AuthedAuditRoute: typeof AuthedAuditRoute
+  AuthedBoqRoute: typeof AuthedBoqRoute
+  AuthedLabourRoute: typeof AuthedLabourRoute
+  AuthedMyAttendanceRoute: typeof AuthedMyAttendanceRoute
   AuthedProjectsRoute: typeof AuthedProjectsRoute
   AuthedSettingsRoute: typeof AuthedSettingsRoute
   AuthedUsersRoute: typeof AuthedUsersRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
+  AuthedDprNewRoute: typeof AuthedDprNewRoute
+  AuthedDprIndexRoute: typeof AuthedDprIndexRoute
+  AuthedDprDprIdEditRoute: typeof AuthedDprDprIdEditRoute
+  AuthedDprDprIdIndexRoute: typeof AuthedDprDprIdIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedApprovalsRoute: AuthedApprovalsRoute,
   AuthedAuditRoute: AuthedAuditRoute,
+  AuthedBoqRoute: AuthedBoqRoute,
+  AuthedLabourRoute: AuthedLabourRoute,
+  AuthedMyAttendanceRoute: AuthedMyAttendanceRoute,
   AuthedProjectsRoute: AuthedProjectsRoute,
   AuthedSettingsRoute: AuthedSettingsRoute,
   AuthedUsersRoute: AuthedUsersRoute,
   AuthedIndexRoute: AuthedIndexRoute,
+  AuthedDprNewRoute: AuthedDprNewRoute,
+  AuthedDprIndexRoute: AuthedDprIndexRoute,
+  AuthedDprDprIdEditRoute: AuthedDprDprIdEditRoute,
+  AuthedDprDprIdIndexRoute: AuthedDprDprIdIndexRoute,
 }
 
 const AuthedRouteWithChildren =

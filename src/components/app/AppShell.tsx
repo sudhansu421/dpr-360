@@ -1,9 +1,12 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Building2,
+  CalendarCheck,
+  ClipboardCheck,
   ClipboardList,
   HardHat,
   History,
+  ListOrdered,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -37,18 +40,35 @@ import {
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useCurrentProject } from "@/lib/current-project";
 import { displayLogin, orgUserAuthEmail } from "@/lib/domain/login-identity";
-import type { ModuleKey } from "@/lib/domain/permissions";
+import type { Action, ModuleKey } from "@/lib/domain/permissions";
 import { useMe, useSession } from "@/lib/session";
+import { usePendingDprs } from "@/lib/site-data";
 
 interface NavItem {
-  to: "/" | "/projects" | "/users" | "/settings" | "/audit";
+  to:
+    | "/"
+    | "/approvals"
+    | "/dpr"
+    | "/labour"
+    | "/my-attendance"
+    | "/boq"
+    | "/projects"
+    | "/users"
+    | "/settings"
+    | "/audit";
   label: string;
   icon: LucideIcon;
   module: ModuleKey;
+  action?: Action;
 }
 
 const NAV: NavItem[] = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, module: "dashboard" },
+  { to: "/approvals", label: "Approvals", icon: ClipboardCheck, module: "dpr", action: "a" },
+  { to: "/dpr", label: "Daily Progress (DPR)", icon: ClipboardList, module: "dpr" },
+  { to: "/labour", label: "Labour & Attendance", icon: HardHat, module: "labour" },
+  { to: "/my-attendance", label: "My Attendance", icon: CalendarCheck, module: "myatt" },
+  { to: "/boq", label: "BOQ Items", icon: ListOrdered, module: "budget" },
   { to: "/projects", label: "Projects / Sites", icon: Building2, module: "projects" },
   { to: "/users", label: "Users & Access", icon: Users, module: "users" },
   { to: "/settings", label: "Settings", icon: Settings, module: "settings" },
@@ -56,8 +76,6 @@ const NAV: NavItem[] = [
 ];
 
 const COMING: { label: string; icon: LucideIcon; module: ModuleKey; phase: number }[] = [
-  { label: "Daily Progress (DPR)", icon: ClipboardList, module: "dpr", phase: 2 },
-  { label: "Labour & Attendance", icon: HardHat, module: "labour", phase: 2 },
   { label: "Material & Purchase", icon: Package, module: "material", phase: 3 },
   { label: "Cash, Bills & Payments", icon: Wallet, module: "cash", phase: 4 },
 ];
@@ -76,7 +94,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4 text-sm">
-      {NAV.filter((n) => can(n.module)).map((n) => {
+      {NAV.filter((n) => can(n.module, n.action ?? "v")).map((n) => {
         const active = n.to === "/" ? pathname === "/" : pathname.startsWith(n.to);
         return (
           <Link
@@ -90,7 +108,8 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
             }`}
           >
             <n.icon className="size-4" />
-            {n.label}
+            <span className="flex-1">{n.label}</span>
+            {n.to === "/approvals" ? <PendingCount /> : null}
           </Link>
         );
       })}
@@ -113,6 +132,17 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
         </>
       ) : null}
     </nav>
+  );
+}
+
+function PendingCount() {
+  const pending = usePendingDprs(true);
+  const n = pending.data?.length ?? 0;
+  if (n === 0) return null;
+  return (
+    <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
+      {n}
+    </span>
   );
 }
 
@@ -160,8 +190,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen bg-muted/30 md:pl-64">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 md:block">{sidebar}</aside>
+    <div className="min-h-screen bg-muted/30 md:pl-64 print:bg-white print:pl-0">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 md:block print:hidden">
+        {sidebar}
+      </aside>
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-64 border-none p-0">
           <SheetTitle className="sr-only">Menu</SheetTitle>
@@ -169,7 +201,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </SheetContent>
       </Sheet>
 
-      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background px-4">
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background px-4 print:hidden">
         <Button
           variant="ghost"
           size="icon"
@@ -212,7 +244,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </DropdownMenu>
       </header>
 
-      <main className="mx-auto max-w-6xl p-4 md:p-8">{children}</main>
+      <main className="mx-auto max-w-6xl p-4 md:p-8 print:max-w-none print:p-0">{children}</main>
       <ChangePasswordDialog open={pwOpen} onOpenChange={setPwOpen} authEmail={authEmail} />
     </div>
   );

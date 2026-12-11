@@ -322,9 +322,34 @@ function UserDialog({
   );
   const [allProjects, setAllProjects] = useState(profile?.all_projects ?? false);
   const [projectIds, setProjectIds] = useState<string[]>(memberProjectIds);
+  const [workerId, setWorkerId] = useState<string>(profile?.worker_id ?? "");
 
   const role = roles.find((r) => r.id === roleId);
   const projectsLocked = Boolean(role?.is_locked);
+  const punchesSelf = Boolean(
+    role && !role.is_locked && (role.permissions as Permissions).myatt?.includes("c"),
+  );
+
+  const workers = useQuery({
+    queryKey: ["workers-for-link", me.org.id],
+    enabled: punchesSelf && !isSelf,
+    queryFn: async () => {
+      const [w, linked] = await Promise.all([
+        supabase
+          .from("workers")
+          .select("id, name, trade, projects(name)")
+          .eq("is_active", true)
+          .order("name"),
+        supabase.from("profiles").select("id, worker_id").not("worker_id", "is", null),
+      ]);
+      if (w.error) throw w.error;
+      if (linked.error) throw linked.error;
+      const taken = new Set(
+        linked.data.filter((p) => p.id !== profile?.id).map((p) => p.worker_id),
+      );
+      return w.data.filter((x) => !taken.has(x.id));
+    },
+  });
 
   const save = useMutation({
     mutationFn: async () => {
@@ -336,7 +361,7 @@ function UserDialog({
             "Login name must be 2 to 32 lowercase letters, digits, dot, dash or underscore.",
           );
         if (password.length < 8) throw new Error("Password must be at least 8 characters.");
-        return createOrgUser({
+        const created = await createOrgUser({
           data: {
             fullName: fullName.trim(),
             loginName: normalizeLoginName(loginName),
@@ -347,11 +372,22 @@ function UserDialog({
             projectIds: allProjects ? [] : projectIds,
           },
         });
+        if (punchesSelf && workerId) {
+          const { error: linkError } = await supabase
+            .from("profiles")
+            .update({ worker_id: workerId })
+            .eq("id", created.id);
+          if (linkError)
+            toast.error("User created, but linking the worker failed: " + friendlyError(linkError));
+        }
+        return created;
       }
       const update: Partial<Profile> = { full_name: fullName.trim(), phone: phone.trim() || null };
       if (!isSelf) {
         update.role_id = roleId;
         update.all_projects = allProjects || projectsLocked;
+        const nextWorker = punchesSelf && workerId ? workerId : null;
+        if (nextWorker !== (profile!.worker_id ?? null)) update.worker_id = nextWorker;
       }
       const { error } = await supabase.from("profiles").update(update).eq("id", profile!.id);
       if (error) throw error;
@@ -461,6 +497,33 @@ function UserDialog({
               ) : null}
             </div>
           </div>
+
+          {punchesSelf && !isSelf ? (
+            <div className="space-y-1.5 rounded-md border p-3">
+              <Label className="font-medium">Linked worker</Label>
+              <Select
+                value={workerId || "none"}
+                onValueChange={(v) => setWorkerId(v === "none" ? "" : v)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Pick the worker this login punches for" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Not linked</SelectItem>
+                  {(workers.data ?? []).map((w) => (
+                    <SelectItem key={w.id} value={w.id}>
+                      {w.name} · {w.trade}
+                      {w.projects?.name ? ` · ${w.projects.name}` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                This login can punch in and out only for this worker. Add workers under Labour
+                first.
+              </p>
+            </div>
+          ) : null}
 
           {!isSelf ? (
             <div className="space-y-2 rounded-md border p-3">

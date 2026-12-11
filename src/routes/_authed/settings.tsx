@@ -9,11 +9,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/domain/errors";
-import { orgSettingsSchema, type OrgSettingsInput } from "@/lib/domain/settings";
+import { orgSettingsSchema, TIME_ZONES, type OrgSettingsInput } from "@/lib/domain/settings";
 import { useMe, useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authed/settings")({
@@ -40,6 +47,7 @@ function SettingsPage() {
     half_day_hours: String(s.half_day_hours),
     ot_rate: String(s.ot_rate),
     idle_minutes: String(s.idle_minutes),
+    time_zone: s.time_zone ?? "Asia/Kolkata",
     approve_dpr: s.approve_dpr,
     approve_mr: s.approve_mr,
     approve_po: s.approve_po,
@@ -170,6 +178,31 @@ function SettingsPage() {
             {num("half_day_hours", "Half day (hours)", "Worked hours that count as half a day.")}
             {num("ot_rate", "Overtime rate (×)", "Overtime pay = hourly wage × this.")}
             {num("idle_minutes", "Sign out after idle (minutes)", "0 keeps users signed in.")}
+            <div className="space-y-1.5">
+              <Label>Time zone</Label>
+              <Select
+                value={form.time_zone}
+                onValueChange={(v) => set("time_zone", v)}
+                disabled={!canEdit}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TIME_ZONES.some((z) => z.value === form.time_zone) ? null : (
+                    <SelectItem value={form.time_zone}>{form.time_zone}</SelectItem>
+                  )}
+                  {TIME_ZONES.map((z) => (
+                    <SelectItem key={z.value} value={z.value}>
+                      {z.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Decides what "today" is for DPRs and attendance.
+              </p>
+            </div>
           </CardContent>
         </Card>
         <Card>

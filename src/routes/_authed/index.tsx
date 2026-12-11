@@ -1,6 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Building2, CheckCircle2, Circle, Settings, Users } from "lucide-react";
+import {
+  Building2,
+  CheckCircle2,
+  Circle,
+  ClipboardCheck,
+  ClipboardList,
+  HardHat,
+  ListOrdered,
+  Settings,
+  Users,
+} from "lucide-react";
+import { useMemo } from "react";
+
+import { DprStatusBadge } from "@/components/app/StatusBadge";
+import { Progress } from "@/components/ui/progress";
+import type { Project } from "@/lib/current-project";
+import { formatDate } from "@/lib/domain/dates";
+import {
+  useAttendance,
+  useBoq,
+  useDprs,
+  usePendingDprs,
+  useToday,
+  useWorkers,
+} from "@/lib/site-data";
 
 import { PageHeader } from "@/components/app/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -65,6 +89,10 @@ function Dashboard() {
     <>
       <PageHeader title={`Hello, ${firstName}`} description={`${me.org.name} · ${me.role.name}`} />
 
+      {current && (can("dpr") || can("labour") || can("budget")) ? (
+        <SiteToday project={current} />
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-3">
         <Kpi icon={Building2} label="Projects you can see" value={projects.length} />
         {can("users") ? (
@@ -128,14 +156,114 @@ function Dashboard() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-xs text-muted-foreground">
-                Daily Progress Reports and labour attendance arrive in Phase 2.
-              </p>
             </CardContent>
           </Card>
         ) : null}
       </div>
     </>
+  );
+}
+
+function SiteToday({ project }: { project: Project }) {
+  const { can } = useSession();
+  const today = useToday();
+  const dprs = useDprs(can("dpr") ? project.id : undefined, today, today);
+  const workers = useWorkers(can("labour") ? project.id : undefined);
+  const attendance = useAttendance(can("labour") ? project.id : undefined, today, today);
+  const boq = useBoq(can("budget") || can("dpr") ? project.id : undefined);
+  const pending = usePendingDprs(can("dpr", "a"));
+
+  const progress = useMemo(() => {
+    const all = boq.data ?? [];
+    const budget = all.reduce((s, r) => s + r.budget, 0);
+    const earned = all.reduce(
+      (s, r) => s + (r.qty > 0 ? Math.min(r.done_qty / r.qty, 1) * r.budget : 0),
+      0,
+    );
+    return budget > 0 ? (earned / budget) * 100 : null;
+  }, [boq.data]);
+
+  const todayDpr = dprs.data?.[0];
+
+  return (
+    <div className="mb-6">
+      <h2 className="mb-3 text-sm font-medium text-muted-foreground">
+        {project.name} · today, {formatDate(today)}
+      </h2>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {can("dpr") ? (
+          todayDpr ? (
+            <Link to="/dpr/$dprId" params={{ dprId: todayDpr.id }}>
+              <TodayDprCard status={todayDpr.status} canWrite={false} />
+            </Link>
+          ) : (
+            <Link to={can("dpr", "c") ? "/dpr/new" : "/dpr"}>
+              <TodayDprCard status={null} canWrite={can("dpr", "c")} />
+            </Link>
+          )
+        ) : null}
+        {can("labour") ? (
+          <Link to="/labour">
+            <Kpi
+              icon={HardHat}
+              label="Workers present"
+              value={`${attendance.data?.length ?? 0} / ${workers.data?.length ?? 0}`}
+            />
+          </Link>
+        ) : null}
+        {can("dpr", "a") ? (
+          <Link to="/approvals">
+            <Kpi
+              icon={ClipboardCheck}
+              label="DPRs waiting for approval"
+              value={pending.data?.length ?? 0}
+            />
+          </Link>
+        ) : null}
+        {progress !== null ? (
+          <Link to={can("budget") ? "/boq" : "/dpr"}>
+            <Card className="h-full transition-colors hover:border-primary/50">
+              <CardContent className="flex items-center gap-4 p-5">
+                <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <ListOrdered className="size-5" />
+                </div>
+                <div className="flex-1">
+                  <div className="text-xs text-muted-foreground">Work done (by BOQ value)</div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xl font-semibold tabular-nums">
+                      {progress.toFixed(1)}%
+                    </span>
+                    <Progress value={Math.min(progress, 100)} className="h-1.5" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function TodayDprCard({ status, canWrite }: { status: string | null; canWrite: boolean }) {
+  return (
+    <Card className="h-full transition-colors hover:border-primary/50">
+      <CardContent className="flex items-center gap-4 p-5">
+        <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <ClipboardList className="size-5" />
+        </div>
+        <div>
+          <div className="text-xs text-muted-foreground">Today's DPR</div>
+          {status ? (
+            <DprStatusBadge status={status} className="mt-1" />
+          ) : (
+            <div className="text-sm font-semibold text-amber-700">
+              {canWrite ? "Not written yet: write it" : "Not written yet"}
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -149,7 +277,7 @@ function Kpi({
   value: string | number;
 }) {
   return (
-    <Card>
+    <Card className="h-full">
       <CardContent className="flex items-center gap-4 p-5">
         <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <Icon className="size-5" />

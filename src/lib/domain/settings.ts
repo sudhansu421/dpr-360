@@ -7,6 +7,28 @@ const optionalText = (max: number) =>
     .max(max)
     .transform((v) => (v === "" ? null : v));
 
+export const TIME_ZONES = [
+  { value: "Asia/Kolkata", label: "India (IST)" },
+  { value: "Asia/Kathmandu", label: "Nepal" },
+  { value: "Asia/Dhaka", label: "Bangladesh" },
+  { value: "Asia/Colombo", label: "Sri Lanka" },
+  { value: "Asia/Dubai", label: "UAE / Oman" },
+  { value: "Asia/Riyadh", label: "Saudi Arabia / Kuwait / Qatar" },
+  { value: "Asia/Singapore", label: "Singapore / Malaysia" },
+  { value: "Africa/Nairobi", label: "East Africa" },
+  { value: "Europe/London", label: "United Kingdom" },
+  { value: "UTC", label: "UTC" },
+] as const;
+
+export function isTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value });
+    return value.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 /** Same limits as the checks on public.org_settings. */
 export const orgSettingsSchema = z
   .object({
@@ -27,6 +49,7 @@ export const orgSettingsSchema = z
     half_day_hours: z.coerce.number().gt(0, "Must be more than 0."),
     ot_rate: z.coerce.number().gte(0).lte(5, "At most 5×."),
     idle_minutes: z.coerce.number().int("Whole minutes only.").gte(0).lte(1440),
+    time_zone: z.string().refine(isTimeZone, "Pick a time zone."),
     approve_dpr: z.boolean(),
     approve_mr: z.boolean(),
     approve_po: z.boolean(),
