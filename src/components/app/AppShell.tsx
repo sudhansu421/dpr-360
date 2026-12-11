@@ -13,6 +13,7 @@ import {
   Menu,
   Package,
   Settings,
+  ShoppingCart,
   Users,
   Wallet,
   type LucideIcon,
@@ -42,6 +43,7 @@ import { useCurrentProject } from "@/lib/current-project";
 import { displayLogin, orgUserAuthEmail } from "@/lib/domain/login-identity";
 import type { Action, ModuleKey } from "@/lib/domain/permissions";
 import { useMe, useSession } from "@/lib/session";
+import { usePendingMrs, usePendingPos } from "@/lib/material-data";
 import { usePendingDprs } from "@/lib/site-data";
 
 interface NavItem {
@@ -52,6 +54,8 @@ interface NavItem {
     | "/labour"
     | "/my-attendance"
     | "/boq"
+    | "/material"
+    | "/purchase"
     | "/projects"
     | "/users"
     | "/settings"
@@ -68,6 +72,8 @@ const NAV: NavItem[] = [
   { to: "/dpr", label: "Daily Progress (DPR)", icon: ClipboardList, module: "dpr" },
   { to: "/labour", label: "Labour & Attendance", icon: HardHat, module: "labour" },
   { to: "/my-attendance", label: "My Attendance", icon: CalendarCheck, module: "myatt" },
+  { to: "/material", label: "Material & Stores", icon: Package, module: "material" },
+  { to: "/purchase", label: "Purchase Orders", icon: ShoppingCart, module: "purchase" },
   { to: "/boq", label: "BOQ Items", icon: ListOrdered, module: "budget" },
   { to: "/projects", label: "Projects / Sites", icon: Building2, module: "projects" },
   { to: "/users", label: "Users & Access", icon: Users, module: "users" },
@@ -76,7 +82,6 @@ const NAV: NavItem[] = [
 ];
 
 const COMING: { label: string; icon: LucideIcon; module: ModuleKey; phase: number }[] = [
-  { label: "Material & Purchase", icon: Package, module: "material", phase: 3 },
   { label: "Cash, Bills & Payments", icon: Wallet, module: "cash", phase: 4 },
 ];
 
@@ -94,7 +99,11 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4 text-sm">
-      {NAV.filter((n) => can(n.module, n.action ?? "v")).map((n) => {
+      {NAV.filter((n) =>
+        n.to === "/approvals"
+          ? can("dpr", "a") || can("material", "a") || can("purchase", "a")
+          : can(n.module, n.action ?? "v"),
+      ).map((n) => {
         const active = n.to === "/" ? pathname === "/" : pathname.startsWith(n.to);
         return (
           <Link
@@ -136,8 +145,11 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function PendingCount() {
-  const pending = usePendingDprs(true);
-  const n = pending.data?.length ?? 0;
+  const { can } = useSession();
+  const dprs = usePendingDprs(can("dpr", "a"));
+  const mrs = usePendingMrs(can("material", "a"));
+  const pos = usePendingPos(can("purchase", "a"));
+  const n = (dprs.data?.length ?? 0) + (mrs.data?.length ?? 0) + (pos.data?.length ?? 0);
   if (n === 0) return null;
   return (
     <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">

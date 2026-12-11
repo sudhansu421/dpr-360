@@ -19,14 +19,19 @@ import { Route as AuthedApprovalsRouteImport } from './routes/_authed/approvals'
 import { Route as AuthedAuditRouteImport } from './routes/_authed/audit'
 import { Route as AuthedBoqRouteImport } from './routes/_authed/boq'
 import { Route as AuthedLabourRouteImport } from './routes/_authed/labour'
+import { Route as AuthedMaterialRouteImport } from './routes/_authed/material'
 import { Route as AuthedMyAttendanceRouteImport } from './routes/_authed/my-attendance'
 import { Route as AuthedProjectsRouteImport } from './routes/_authed/projects'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
 import { Route as AuthedUsersRouteImport } from './routes/_authed/users'
 import { Route as AuthedDprIndexRouteImport } from './routes/_authed/dpr/index'
 import { Route as AuthedDprNewRouteImport } from './routes/_authed/dpr/new'
+import { Route as AuthedPurchaseIndexRouteImport } from './routes/_authed/purchase/index'
+import { Route as AuthedPurchaseNewRouteImport } from './routes/_authed/purchase/new'
 import { Route as AuthedDprDprIdIndexRouteImport } from './routes/_authed/dpr/$dprId/index'
 import { Route as AuthedDprDprIdEditRouteImport } from './routes/_authed/dpr/$dprId/edit'
+import { Route as AuthedPurchasePoIdIndexRouteImport } from './routes/_authed/purchase/$poId/index'
+import { Route as AuthedPurchasePoIdEditRouteImport } from './routes/_authed/purchase/$poId/edit'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -77,6 +82,11 @@ const AuthedLabourRoute = AuthedLabourRouteImport.update({
   path: '/labour',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedMaterialRoute = AuthedMaterialRouteImport.update({
+  id: '/material',
+  path: '/material',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedMyAttendanceRoute = AuthedMyAttendanceRouteImport.update({
   id: '/my-attendance',
   path: '/my-attendance',
@@ -107,6 +117,16 @@ const AuthedDprNewRoute = AuthedDprNewRouteImport.update({
   path: '/dpr/new',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedPurchaseIndexRoute = AuthedPurchaseIndexRouteImport.update({
+  id: '/purchase/',
+  path: '/purchase/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPurchaseNewRoute = AuthedPurchaseNewRouteImport.update({
+  id: '/purchase/new',
+  path: '/purchase/new',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedDprDprIdIndexRoute = AuthedDprDprIdIndexRouteImport.update({
   id: '/dpr/$dprId/',
   path: '/dpr/$dprId/',
@@ -115,6 +135,16 @@ const AuthedDprDprIdIndexRoute = AuthedDprDprIdIndexRouteImport.update({
 const AuthedDprDprIdEditRoute = AuthedDprDprIdEditRouteImport.update({
   id: '/dpr/$dprId/edit',
   path: '/dpr/$dprId/edit',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPurchasePoIdIndexRoute = AuthedPurchasePoIdIndexRouteImport.update({
+  id: '/purchase/$poId/',
+  path: '/purchase/$poId/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPurchasePoIdEditRoute = AuthedPurchasePoIdEditRouteImport.update({
+  id: '/purchase/$poId/edit',
+  path: '/purchase/$poId/edit',
   getParentRoute: () => AuthedRoute,
 } as any)
 
@@ -128,14 +158,19 @@ export interface FileRoutesByFullPath {
   '/audit': typeof AuthedAuditRoute
   '/boq': typeof AuthedBoqRoute
   '/labour': typeof AuthedLabourRoute
+  '/material': typeof AuthedMaterialRoute
   '/my-attendance': typeof AuthedMyAttendanceRoute
   '/projects': typeof AuthedProjectsRoute
   '/settings': typeof AuthedSettingsRoute
   '/users': typeof AuthedUsersRoute
   '/dpr/new': typeof AuthedDprNewRoute
+  '/purchase/new': typeof AuthedPurchaseNewRoute
   '/dpr/': typeof AuthedDprIndexRoute
+  '/purchase/': typeof AuthedPurchaseIndexRoute
   '/dpr/$dprId/edit': typeof AuthedDprDprIdEditRoute
+  '/purchase/$poId/edit': typeof AuthedPurchasePoIdEditRoute
   '/dpr/$dprId/': typeof AuthedDprDprIdIndexRoute
+  '/purchase/$poId/': typeof AuthedPurchasePoIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -146,15 +181,20 @@ export interface FileRoutesByTo {
   '/audit': typeof AuthedAuditRoute
   '/boq': typeof AuthedBoqRoute
   '/labour': typeof AuthedLabourRoute
+  '/material': typeof AuthedMaterialRoute
   '/my-attendance': typeof AuthedMyAttendanceRoute
   '/projects': typeof AuthedProjectsRoute
   '/settings': typeof AuthedSettingsRoute
   '/users': typeof AuthedUsersRoute
   '/': typeof AuthedIndexRoute
   '/dpr/new': typeof AuthedDprNewRoute
+  '/purchase/new': typeof AuthedPurchaseNewRoute
   '/dpr': typeof AuthedDprIndexRoute
+  '/purchase': typeof AuthedPurchaseIndexRoute
   '/dpr/$dprId/edit': typeof AuthedDprDprIdEditRoute
+  '/purchase/$poId/edit': typeof AuthedPurchasePoIdEditRoute
   '/dpr/$dprId': typeof AuthedDprDprIdIndexRoute
+  '/purchase/$poId': typeof AuthedPurchasePoIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -167,15 +207,20 @@ export interface FileRoutesById {
   '/_authed/audit': typeof AuthedAuditRoute
   '/_authed/boq': typeof AuthedBoqRoute
   '/_authed/labour': typeof AuthedLabourRoute
+  '/_authed/material': typeof AuthedMaterialRoute
   '/_authed/my-attendance': typeof AuthedMyAttendanceRoute
   '/_authed/projects': typeof AuthedProjectsRoute
   '/_authed/settings': typeof AuthedSettingsRoute
   '/_authed/users': typeof AuthedUsersRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/dpr/new': typeof AuthedDprNewRoute
+  '/_authed/purchase/new': typeof AuthedPurchaseNewRoute
   '/_authed/dpr/': typeof AuthedDprIndexRoute
+  '/_authed/purchase/': typeof AuthedPurchaseIndexRoute
   '/_authed/dpr/$dprId/edit': typeof AuthedDprDprIdEditRoute
+  '/_authed/purchase/$poId/edit': typeof AuthedPurchasePoIdEditRoute
   '/_authed/dpr/$dprId/': typeof AuthedDprDprIdIndexRoute
+  '/_authed/purchase/$poId/': typeof AuthedPurchasePoIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -189,14 +234,19 @@ export interface FileRouteTypes {
     | '/audit'
     | '/boq'
     | '/labour'
+    | '/material'
     | '/my-attendance'
     | '/projects'
     | '/settings'
     | '/users'
     | '/dpr/new'
+    | '/purchase/new'
     | '/dpr/'
+    | '/purchase/'
     | '/dpr/$dprId/edit'
+    | '/purchase/$poId/edit'
     | '/dpr/$dprId/'
+    | '/purchase/$poId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -207,15 +257,20 @@ export interface FileRouteTypes {
     | '/audit'
     | '/boq'
     | '/labour'
+    | '/material'
     | '/my-attendance'
     | '/projects'
     | '/settings'
     | '/users'
     | '/'
     | '/dpr/new'
+    | '/purchase/new'
     | '/dpr'
+    | '/purchase'
     | '/dpr/$dprId/edit'
+    | '/purchase/$poId/edit'
     | '/dpr/$dprId'
+    | '/purchase/$poId'
   id:
     | '__root__'
     | '/_authed'
@@ -227,15 +282,20 @@ export interface FileRouteTypes {
     | '/_authed/audit'
     | '/_authed/boq'
     | '/_authed/labour'
+    | '/_authed/material'
     | '/_authed/my-attendance'
     | '/_authed/projects'
     | '/_authed/settings'
     | '/_authed/users'
     | '/_authed/'
     | '/_authed/dpr/new'
+    | '/_authed/purchase/new'
     | '/_authed/dpr/'
+    | '/_authed/purchase/'
     | '/_authed/dpr/$dprId/edit'
+    | '/_authed/purchase/$poId/edit'
     | '/_authed/dpr/$dprId/'
+    | '/_authed/purchase/$poId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -318,6 +378,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedLabourRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/material': {
+      id: '/_authed/material'
+      path: '/material'
+      fullPath: '/material'
+      preLoaderRoute: typeof AuthedMaterialRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/my-attendance': {
       id: '/_authed/my-attendance'
       path: '/my-attendance'
@@ -360,6 +427,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedDprNewRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/purchase/': {
+      id: '/_authed/purchase/'
+      path: '/purchase'
+      fullPath: '/purchase/'
+      preLoaderRoute: typeof AuthedPurchaseIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/purchase/new': {
+      id: '/_authed/purchase/new'
+      path: '/purchase/new'
+      fullPath: '/purchase/new'
+      preLoaderRoute: typeof AuthedPurchaseNewRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/dpr/$dprId/': {
       id: '/_authed/dpr/$dprId/'
       path: '/dpr/$dprId'
@@ -374,6 +455,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedDprDprIdEditRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/purchase/$poId/': {
+      id: '/_authed/purchase/$poId/'
+      path: '/purchase/$poId'
+      fullPath: '/purchase/$poId/'
+      preLoaderRoute: typeof AuthedPurchasePoIdIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/purchase/$poId/edit': {
+      id: '/_authed/purchase/$poId/edit'
+      path: '/purchase/$poId/edit'
+      fullPath: '/purchase/$poId/edit'
+      preLoaderRoute: typeof AuthedPurchasePoIdEditRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
@@ -382,15 +477,20 @@ interface AuthedRouteChildren {
   AuthedAuditRoute: typeof AuthedAuditRoute
   AuthedBoqRoute: typeof AuthedBoqRoute
   AuthedLabourRoute: typeof AuthedLabourRoute
+  AuthedMaterialRoute: typeof AuthedMaterialRoute
   AuthedMyAttendanceRoute: typeof AuthedMyAttendanceRoute
   AuthedProjectsRoute: typeof AuthedProjectsRoute
   AuthedSettingsRoute: typeof AuthedSettingsRoute
   AuthedUsersRoute: typeof AuthedUsersRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedDprNewRoute: typeof AuthedDprNewRoute
+  AuthedPurchaseNewRoute: typeof AuthedPurchaseNewRoute
   AuthedDprIndexRoute: typeof AuthedDprIndexRoute
+  AuthedPurchaseIndexRoute: typeof AuthedPurchaseIndexRoute
   AuthedDprDprIdEditRoute: typeof AuthedDprDprIdEditRoute
+  AuthedPurchasePoIdEditRoute: typeof AuthedPurchasePoIdEditRoute
   AuthedDprDprIdIndexRoute: typeof AuthedDprDprIdIndexRoute
+  AuthedPurchasePoIdIndexRoute: typeof AuthedPurchasePoIdIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
@@ -398,15 +498,20 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAuditRoute: AuthedAuditRoute,
   AuthedBoqRoute: AuthedBoqRoute,
   AuthedLabourRoute: AuthedLabourRoute,
+  AuthedMaterialRoute: AuthedMaterialRoute,
   AuthedMyAttendanceRoute: AuthedMyAttendanceRoute,
   AuthedProjectsRoute: AuthedProjectsRoute,
   AuthedSettingsRoute: AuthedSettingsRoute,
   AuthedUsersRoute: AuthedUsersRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedDprNewRoute: AuthedDprNewRoute,
+  AuthedPurchaseNewRoute: AuthedPurchaseNewRoute,
   AuthedDprIndexRoute: AuthedDprIndexRoute,
+  AuthedPurchaseIndexRoute: AuthedPurchaseIndexRoute,
   AuthedDprDprIdEditRoute: AuthedDprDprIdEditRoute,
+  AuthedPurchasePoIdEditRoute: AuthedPurchasePoIdEditRoute,
   AuthedDprDprIdIndexRoute: AuthedDprDprIdIndexRoute,
+  AuthedPurchasePoIdIndexRoute: AuthedPurchasePoIdIndexRoute,
 }
 
 const AuthedRouteWithChildren =

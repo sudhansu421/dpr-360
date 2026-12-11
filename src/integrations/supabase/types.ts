@@ -818,6 +818,537 @@ export type Database = {
           },
         ];
       };
+      grns: {
+        Row: {
+          challan_no: string | null;
+          created_at: string;
+          created_by: string | null;
+          grn_date: string;
+          id: string;
+          no: string;
+          org_id: string;
+          party_id: string | null;
+          po_id: string | null;
+          project_id: string;
+          remarks: string | null;
+          vehicle_no: string | null;
+        };
+        Insert: {
+          challan_no?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          grn_date: string;
+          id?: string;
+          no: string;
+          org_id: string;
+          party_id?: string | null;
+          po_id?: string | null;
+          project_id: string;
+          remarks?: string | null;
+          vehicle_no?: string | null;
+        };
+        Update: {
+          challan_no?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          grn_date?: string;
+          id?: string;
+          no?: string;
+          org_id?: string;
+          party_id?: string | null;
+          po_id?: string | null;
+          project_id?: string;
+          remarks?: string | null;
+          vehicle_no?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "grns_party_id_org_id_fkey";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "parties";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "grns_po_id_project_id_fkey";
+            columns: ["po_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "purchase_orders";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "grns_project_id_org_id_fkey";
+            columns: ["project_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
+      material_requests: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          no: string;
+          org_id: string;
+          project_id: string;
+          remarks: string | null;
+          request_date: string;
+          required_by: string | null;
+          status: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          no: string;
+          org_id: string;
+          project_id: string;
+          remarks?: string | null;
+          request_date: string;
+          required_by?: string | null;
+          status?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          no?: string;
+          org_id?: string;
+          project_id?: string;
+          remarks?: string | null;
+          request_date?: string;
+          required_by?: string | null;
+          status?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "material_requests_project_id_org_id_fkey";
+            columns: ["project_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
+      material_txns: {
+        Row: {
+          cost_code_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          grn_id: string | null;
+          id: string;
+          issued_to: string | null;
+          kind: string;
+          material_id: string;
+          org_id: string;
+          po_item_id: string | null;
+          project_id: string;
+          qty: number;
+          rate: number | null;
+          remarks: string | null;
+          txn_date: string;
+          updated_at: string;
+          updated_by: string | null;
+          used_for: string | null;
+        };
+        Insert: {
+          cost_code_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          grn_id?: string | null;
+          id?: string;
+          issued_to?: string | null;
+          kind: string;
+          material_id: string;
+          org_id?: string;
+          po_item_id?: string | null;
+          project_id: string;
+          qty: number;
+          rate?: number | null;
+          remarks?: string | null;
+          txn_date: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          used_for?: string | null;
+        };
+        Update: {
+          cost_code_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          grn_id?: string | null;
+          id?: string;
+          issued_to?: string | null;
+          kind?: string;
+          material_id?: string;
+          org_id?: string;
+          po_item_id?: string | null;
+          project_id?: string;
+          qty?: number;
+          rate?: number | null;
+          remarks?: string | null;
+          txn_date?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+          used_for?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "material_txns_cost_code_id_project_id_fkey";
+            columns: ["cost_code_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "cost_codes";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "material_txns_grn_id_project_id_fkey";
+            columns: ["grn_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "grns";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "material_txns_material_id_org_id_fkey";
+            columns: ["material_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "materials";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "material_txns_po_item_id_project_id_fkey";
+            columns: ["po_item_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "po_items";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "material_txns_project_id_org_id_fkey";
+            columns: ["project_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
+      materials: {
+        Row: {
+          category: string;
+          created_at: string;
+          created_by: string | null;
+          hsn: string | null;
+          id: string;
+          is_active: boolean;
+          min_stock: number;
+          name: string;
+          org_id: string;
+          unit: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          category?: string;
+          created_at?: string;
+          created_by?: string | null;
+          hsn?: string | null;
+          id?: string;
+          is_active?: boolean;
+          min_stock?: number;
+          name: string;
+          org_id?: string;
+          unit: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          created_by?: string | null;
+          hsn?: string | null;
+          id?: string;
+          is_active?: boolean;
+          min_stock?: number;
+          name?: string;
+          org_id?: string;
+          unit?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "materials_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      mr_items: {
+        Row: {
+          id: string;
+          material_id: string;
+          mr_id: string;
+          note: string | null;
+          org_id: string;
+          project_id: string;
+          qty: number;
+          sort: number;
+        };
+        Insert: {
+          id?: string;
+          material_id: string;
+          mr_id: string;
+          note?: string | null;
+          org_id: string;
+          project_id: string;
+          qty: number;
+          sort?: number;
+        };
+        Update: {
+          id?: string;
+          material_id?: string;
+          mr_id?: string;
+          note?: string | null;
+          org_id?: string;
+          project_id?: string;
+          qty?: number;
+          sort?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mr_items_material_id_org_id_fkey";
+            columns: ["material_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "materials";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "mr_items_mr_id_project_id_fkey";
+            columns: ["mr_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "material_requests";
+            referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
+      parties: {
+        Row: {
+          address: string | null;
+          contact: string | null;
+          created_at: string;
+          created_by: string | null;
+          email: string | null;
+          gstin: string | null;
+          id: string;
+          is_active: boolean;
+          kind: string;
+          name: string;
+          org_id: string;
+          pan: string | null;
+          phone: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          address?: string | null;
+          contact?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          email?: string | null;
+          gstin?: string | null;
+          id?: string;
+          is_active?: boolean;
+          kind?: string;
+          name: string;
+          org_id?: string;
+          pan?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          address?: string | null;
+          contact?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          email?: string | null;
+          gstin?: string | null;
+          id?: string;
+          is_active?: boolean;
+          kind?: string;
+          name?: string;
+          org_id?: string;
+          pan?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "parties_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      po_items: {
+        Row: {
+          id: string;
+          material_id: string;
+          org_id: string;
+          po_id: string;
+          project_id: string;
+          qty: number;
+          rate: number;
+          sort: number;
+        };
+        Insert: {
+          id?: string;
+          material_id: string;
+          org_id: string;
+          po_id: string;
+          project_id: string;
+          qty: number;
+          rate: number;
+          sort?: number;
+        };
+        Update: {
+          id?: string;
+          material_id?: string;
+          org_id?: string;
+          po_id?: string;
+          project_id?: string;
+          qty?: number;
+          rate?: number;
+          sort?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "po_items_material_id_org_id_fkey";
+            columns: ["material_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "materials";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "po_items_po_id_project_id_fkey";
+            columns: ["po_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "purchase_orders";
+            referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
+      purchase_orders: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          closed: boolean;
+          cost_code_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          delivery_by: string | null;
+          gst_pct: number;
+          id: string;
+          mr_id: string | null;
+          no: string;
+          org_id: string;
+          party_id: string;
+          po_date: string;
+          project_id: string;
+          status: string;
+          terms: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          closed?: boolean;
+          cost_code_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          delivery_by?: string | null;
+          gst_pct?: number;
+          id?: string;
+          mr_id?: string | null;
+          no: string;
+          org_id: string;
+          party_id: string;
+          po_date: string;
+          project_id: string;
+          status?: string;
+          terms?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          closed?: boolean;
+          cost_code_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          delivery_by?: string | null;
+          gst_pct?: number;
+          id?: string;
+          mr_id?: string | null;
+          no?: string;
+          org_id?: string;
+          party_id?: string;
+          po_date?: string;
+          project_id?: string;
+          status?: string;
+          terms?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "purchase_orders_cost_code_id_project_id_fkey";
+            columns: ["cost_code_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "cost_codes";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "purchase_orders_mr_id_project_id_fkey";
+            columns: ["mr_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "material_requests";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "purchase_orders_party_id_org_id_fkey";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "parties";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "purchase_orders_project_id_org_id_fkey";
+            columns: ["project_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -855,6 +1386,37 @@ export type Database = {
         Returns: Database["public"]["Tables"]["attendance"]["Row"];
       };
       save_dpr: { Args: { p_dpr: Json }; Returns: Json };
+      save_mr: { Args: { p_mr: Json }; Returns: Json };
+      decide_mr: {
+        Args: { p_decision: string; p_mr_id: string; p_note?: string };
+        Returns: undefined;
+      };
+      save_po: { Args: { p_po: Json }; Returns: Json };
+      decide_po: {
+        Args: { p_decision: string; p_note?: string; p_po_id: string };
+        Returns: undefined;
+      };
+      set_po_closed: { Args: { p_closed: boolean; p_po_id: string }; Returns: undefined };
+      receive_grn: { Args: { p_grn: Json }; Returns: Json };
+      stock_summary: {
+        Args: { p_project_id: string; p_upto?: string };
+        Returns: {
+          avg_rate: number;
+          balance: number;
+          category: string;
+          in_qty: number;
+          material_id: string;
+          min_stock: number;
+          name: string;
+          out_qty: number;
+          unit: string;
+          value: number;
+        }[];
+      };
+      po_item_received: {
+        Args: { p_project_id: string };
+        Returns: { po_item_id: string; received: number }[];
+      };
       can_access_project: { Args: { p_project_id: string }; Returns: boolean };
       create_organization: {
         Args: {
