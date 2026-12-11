@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/app/PageHeader";
-import { RequirePerm } from "@/components/app/RequirePerm";
+import { useApprove } from "@/components/material/decide";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -16,23 +17,90 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
+import { useCurrentProject } from "@/lib/current-project";
 import { formatDate } from "@/lib/domain/dates";
 import { friendlyError } from "@/lib/domain/errors";
+import { formatInr } from "@/lib/domain/project";
+import { usePendingMrs, usePendingPos } from "@/lib/material-data";
+import { useSession } from "@/lib/session";
 import { siteKeys, usePendingDprs } from "@/lib/site-data";
 
 export const Route = createFileRoute("/_authed/approvals")({
   head: () => ({ meta: [{ title: "Approvals · DPR 360" }] }),
-  component: () => (
-    <RequirePerm module="dpr" action="a">
-      <Approvals />
-    </RequirePerm>
-  ),
+  component: Approvals,
 });
 
 function Approvals() {
+  const { can } = useSession();
+  const canDpr = can("dpr", "a");
+  const canMr = can("material", "a");
+  const canPo = can("purchase", "a");
+
+  if (!canDpr && !canMr && !canPo) {
+    return (
+      <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
+        Your role doesn't include approving anything. Ask your Admin if you need it.
+      </div>
+    );
+  }
+  return (
+    <>
+      <PageHeader
+        title="Approvals"
+        description="Everything waiting for you, across all your projects. Open one to read it in full or send it back."
+      />
+      <div className="space-y-6">
+        {canDpr ? <DprSection /> : null}
+        {canMr ? <MrSection /> : null}
+        {canPo ? <PoSection /> : null}
+      </div>
+    </>
+  );
+}
+
+function Section({
+  title,
+  count,
+  loading,
+  head,
+  children,
+}: {
+  title: string;
+  count: number;
+  loading: boolean;
+  head: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader className="py-3">
+        <CardTitle className="text-base">
+          {title} {count ? <span className="text-muted-foreground">({count})</span> : null}
+        </CardTitle>
+      </CardHeader>
+      <Table>
+        <TableHeader>
+          <TableRow>{head}</TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading || count === 0 ? (
+            <TableRow>
+              <TableCell colSpan={5} className="py-6 text-center text-muted-foreground">
+                {loading ? "Loading…" : "Nothing waiting. All caught up."}
+              </TableCell>
+            </TableRow>
+          ) : (
+            children
+          )}
+        </TableBody>
+      </Table>
+    </Card>
+  );
+}
+
+function DprSection() {
   const pending = usePendingDprs(true);
   const queryClient = useQueryClient();
-
   const approve = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.rpc("decide_dpr", { p_dpr_id: id, p_decision: "approved" });
@@ -48,70 +116,145 @@ function Approvals() {
     },
     onError: (err) => toast.error(friendlyError(err)),
   });
-
   const list = pending.data ?? [];
-
   return (
-    <>
-      <PageHeader
-        title="Approvals"
-        description="DPRs waiting for you, across all your projects. Open one to read it in full or send it back."
-      />
-      <Card className="overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Project</TableHead>
-              <TableHead className="hidden sm:table-cell">Prepared by</TableHead>
-              <TableHead className="hidden text-right sm:table-cell">Work items</TableHead>
-              <TableHead className="w-48" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {pending.isPending ? (
-              <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
-                  Loading…
-                </TableCell>
-              </TableRow>
-            ) : list.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
-                  Nothing waiting. All caught up.
-                </TableCell>
-              </TableRow>
-            ) : (
-              list.map((d) => (
-                <TableRow key={d.id}>
-                  <TableCell className="whitespace-nowrap font-medium">
-                    {formatDate(d.report_date)}
-                  </TableCell>
-                  <TableCell>{d.projects?.name}</TableCell>
-                  <TableCell className="hidden sm:table-cell">{d.prepared_by || "—"}</TableCell>
-                  <TableCell className="hidden text-right tabular-nums sm:table-cell">
-                    {d.dpr_items[0]?.count ?? 0}
-                  </TableCell>
-                  <TableCell className="space-x-2 whitespace-nowrap text-right">
-                    <Button asChild size="sm" variant="outline">
-                      <Link to="/dpr/$dprId" params={{ dprId: d.id }}>
-                        Open
-                      </Link>
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={approve.isPending}
-                      onClick={() => approve.mutate(d.id)}
-                    >
-                      <Check className="mr-1 size-4" /> Approve
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
-    </>
+    <Section
+      title="Daily progress reports"
+      count={list.length}
+      loading={pending.isPending}
+      head={
+        <>
+          <TableHead>Date</TableHead>
+          <TableHead>Project</TableHead>
+          <TableHead className="hidden sm:table-cell">Prepared by</TableHead>
+          <TableHead className="hidden text-right sm:table-cell">Work items</TableHead>
+          <TableHead className="w-48" />
+        </>
+      }
+    >
+      {list.map((d) => (
+        <TableRow key={d.id}>
+          <TableCell className="whitespace-nowrap font-medium">
+            {formatDate(d.report_date)}
+          </TableCell>
+          <TableCell>{d.projects?.name}</TableCell>
+          <TableCell className="hidden sm:table-cell">{d.prepared_by || "—"}</TableCell>
+          <TableCell className="hidden text-right tabular-nums sm:table-cell">
+            {d.dpr_items[0]?.count ?? 0}
+          </TableCell>
+          <TableCell className="space-x-2 whitespace-nowrap text-right">
+            <Button asChild size="sm" variant="outline">
+              <Link to="/dpr/$dprId" params={{ dprId: d.id }}>
+                Open
+              </Link>
+            </Button>
+            <Button size="sm" disabled={approve.isPending} onClick={() => approve.mutate(d.id)}>
+              <Check className="mr-1 size-4" /> Approve
+            </Button>
+          </TableCell>
+        </TableRow>
+      ))}
+    </Section>
+  );
+}
+
+/** Opening a request switches to its project, so the Material page shows it. */
+function useOpenInProject() {
+  const { current, setCurrent } = useCurrentProject();
+  return (projectId: string) => {
+    if (current?.id !== projectId) setCurrent(projectId);
+  };
+}
+
+function MrSection() {
+  const pending = usePendingMrs(true);
+  const approve = useApprove("mr");
+  const open = useOpenInProject();
+  const list = pending.data ?? [];
+  return (
+    <Section
+      title="Material requests"
+      count={list.length}
+      loading={pending.isPending}
+      head={
+        <>
+          <TableHead>Request</TableHead>
+          <TableHead>Project</TableHead>
+          <TableHead className="hidden sm:table-cell">Needed by</TableHead>
+          <TableHead className="hidden text-right sm:table-cell">Lines</TableHead>
+          <TableHead className="w-48" />
+        </>
+      }
+    >
+      {list.map((m) => (
+        <TableRow key={m.id}>
+          <TableCell className="whitespace-nowrap">
+            <span className="font-mono text-xs font-medium">{m.no}</span>{" "}
+            <span className="text-muted-foreground">{formatDate(m.request_date)}</span>
+          </TableCell>
+          <TableCell>{m.projects?.name}</TableCell>
+          <TableCell className="hidden sm:table-cell">
+            {m.required_by ? formatDate(m.required_by) : "—"}
+          </TableCell>
+          <TableCell className="hidden text-right tabular-nums sm:table-cell">
+            {m.mr_items[0]?.count ?? 0}
+          </TableCell>
+          <TableCell className="space-x-2 whitespace-nowrap text-right">
+            <Button asChild size="sm" variant="outline">
+              <Link to="/material" search={{ tab: "requests" }} onClick={() => open(m.project_id)}>
+                Open
+              </Link>
+            </Button>
+            <Button size="sm" disabled={approve.isPending} onClick={() => approve.mutate(m.id)}>
+              <Check className="mr-1 size-4" /> Approve
+            </Button>
+          </TableCell>
+        </TableRow>
+      ))}
+    </Section>
+  );
+}
+
+function PoSection() {
+  const pending = usePendingPos(true);
+  const approve = useApprove("po");
+  const list = pending.data ?? [];
+  return (
+    <Section
+      title="Purchase orders"
+      count={list.length}
+      loading={pending.isPending}
+      head={
+        <>
+          <TableHead>PO</TableHead>
+          <TableHead>Project</TableHead>
+          <TableHead className="hidden sm:table-cell">Supplier</TableHead>
+          <TableHead className="text-right">Total</TableHead>
+          <TableHead className="w-48" />
+        </>
+      }
+    >
+      {list.map((p) => (
+        <TableRow key={p.id}>
+          <TableCell className="whitespace-nowrap">
+            <span className="font-mono text-xs font-medium">{p.no}</span>{" "}
+            <span className="text-muted-foreground">{formatDate(p.po_date)}</span>
+          </TableCell>
+          <TableCell>{p.projects?.name}</TableCell>
+          <TableCell className="hidden sm:table-cell">{p.parties?.name}</TableCell>
+          <TableCell className="text-right tabular-nums">{formatInr(p.totals.total)}</TableCell>
+          <TableCell className="space-x-2 whitespace-nowrap text-right">
+            <Button asChild size="sm" variant="outline">
+              <Link to="/purchase/$poId" params={{ poId: p.id }}>
+                Open
+              </Link>
+            </Button>
+            <Button size="sm" disabled={approve.isPending} onClick={() => approve.mutate(p.id)}>
+              <Check className="mr-1 size-4" /> Approve
+            </Button>
+          </TableCell>
+        </TableRow>
+      ))}
+    </Section>
   );
 }
