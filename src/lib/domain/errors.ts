@@ -38,6 +38,13 @@ const MESSAGES: Record<string, string> = {
   invalid_request: "That material request isn't approved, or already has a PO.",
   invalid_decision: "Pick approve or send back.",
   po_not_open: "Material can only be received against an approved, open PO.",
+  invalid_amount: "Enter an amount above 0.",
+  invalid_party: "Pick a party from the list.",
+  invalid_bill: "That bill belongs to another party or project.",
+  invalid_mode: "Pick cash, bank, UPI or cheque.",
+  bill_below_paid:
+    "The payable amount can't be less than what is already paid or waiting for approval.",
+  bill_has_payments: "This bill has payments. Delete or move those payments first.",
   over_receipt: "That's more than the quantity still pending on the PO.",
   already_punched_in: "Already punched in today.",
   not_punched_in: "Punch in first, or this worker has already punched out.",

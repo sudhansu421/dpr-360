@@ -18,9 +18,12 @@ import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedApprovalsRouteImport } from './routes/_authed/approvals'
 import { Route as AuthedAuditRouteImport } from './routes/_authed/audit'
 import { Route as AuthedBoqRouteImport } from './routes/_authed/boq'
+import { Route as AuthedBudgetRouteImport } from './routes/_authed/budget'
+import { Route as AuthedCashRouteImport } from './routes/_authed/cash'
 import { Route as AuthedLabourRouteImport } from './routes/_authed/labour'
 import { Route as AuthedMaterialRouteImport } from './routes/_authed/material'
 import { Route as AuthedMyAttendanceRouteImport } from './routes/_authed/my-attendance'
+import { Route as AuthedPaymentsRouteImport } from './routes/_authed/payments'
 import { Route as AuthedProjectsRouteImport } from './routes/_authed/projects'
 import { Route as AuthedSettingsRouteImport } from './routes/_authed/settings'
 import { Route as AuthedUsersRouteImport } from './routes/_authed/users'
@@ -77,6 +80,16 @@ const AuthedBoqRoute = AuthedBoqRouteImport.update({
   path: '/boq',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedBudgetRoute = AuthedBudgetRouteImport.update({
+  id: '/budget',
+  path: '/budget',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedCashRoute = AuthedCashRouteImport.update({
+  id: '/cash',
+  path: '/cash',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedLabourRoute = AuthedLabourRouteImport.update({
   id: '/labour',
   path: '/labour',
@@ -90,6 +103,11 @@ const AuthedMaterialRoute = AuthedMaterialRouteImport.update({
 const AuthedMyAttendanceRoute = AuthedMyAttendanceRouteImport.update({
   id: '/my-attendance',
   path: '/my-attendance',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPaymentsRoute = AuthedPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedProjectsRoute = AuthedProjectsRouteImport.update({
@@ -157,9 +175,12 @@ export interface FileRoutesByFullPath {
   '/approvals': typeof AuthedApprovalsRoute
   '/audit': typeof AuthedAuditRoute
   '/boq': typeof AuthedBoqRoute
+  '/budget': typeof AuthedBudgetRoute
+  '/cash': typeof AuthedCashRoute
   '/labour': typeof AuthedLabourRoute
   '/material': typeof AuthedMaterialRoute
   '/my-attendance': typeof AuthedMyAttendanceRoute
+  '/payments': typeof AuthedPaymentsRoute
   '/projects': typeof AuthedProjectsRoute
   '/settings': typeof AuthedSettingsRoute
   '/users': typeof AuthedUsersRoute
@@ -180,9 +201,12 @@ export interface FileRoutesByTo {
   '/approvals': typeof AuthedApprovalsRoute
   '/audit': typeof AuthedAuditRoute
   '/boq': typeof AuthedBoqRoute
+  '/budget': typeof AuthedBudgetRoute
+  '/cash': typeof AuthedCashRoute
   '/labour': typeof AuthedLabourRoute
   '/material': typeof AuthedMaterialRoute
   '/my-attendance': typeof AuthedMyAttendanceRoute
+  '/payments': typeof AuthedPaymentsRoute
   '/projects': typeof AuthedProjectsRoute
   '/settings': typeof AuthedSettingsRoute
   '/users': typeof AuthedUsersRoute
@@ -206,9 +230,12 @@ export interface FileRoutesById {
   '/_authed/approvals': typeof AuthedApprovalsRoute
   '/_authed/audit': typeof AuthedAuditRoute
   '/_authed/boq': typeof AuthedBoqRoute
+  '/_authed/budget': typeof AuthedBudgetRoute
+  '/_authed/cash': typeof AuthedCashRoute
   '/_authed/labour': typeof AuthedLabourRoute
   '/_authed/material': typeof AuthedMaterialRoute
   '/_authed/my-attendance': typeof AuthedMyAttendanceRoute
+  '/_authed/payments': typeof AuthedPaymentsRoute
   '/_authed/projects': typeof AuthedProjectsRoute
   '/_authed/settings': typeof AuthedSettingsRoute
   '/_authed/users': typeof AuthedUsersRoute
@@ -233,9 +260,12 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/audit'
     | '/boq'
+    | '/budget'
+    | '/cash'
     | '/labour'
     | '/material'
     | '/my-attendance'
+    | '/payments'
     | '/projects'
     | '/settings'
     | '/users'
@@ -256,9 +286,12 @@ export interface FileRouteTypes {
     | '/approvals'
     | '/audit'
     | '/boq'
+    | '/budget'
+    | '/cash'
     | '/labour'
     | '/material'
     | '/my-attendance'
+    | '/payments'
     | '/projects'
     | '/settings'
     | '/users'
@@ -281,9 +314,12 @@ export interface FileRouteTypes {
     | '/_authed/approvals'
     | '/_authed/audit'
     | '/_authed/boq'
+    | '/_authed/budget'
+    | '/_authed/cash'
     | '/_authed/labour'
     | '/_authed/material'
     | '/_authed/my-attendance'
+    | '/_authed/payments'
     | '/_authed/projects'
     | '/_authed/settings'
     | '/_authed/users'
@@ -371,6 +407,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedBoqRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/budget': {
+      id: '/_authed/budget'
+      path: '/budget'
+      fullPath: '/budget'
+      preLoaderRoute: typeof AuthedBudgetRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/cash': {
+      id: '/_authed/cash'
+      path: '/cash'
+      fullPath: '/cash'
+      preLoaderRoute: typeof AuthedCashRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/labour': {
       id: '/_authed/labour'
       path: '/labour'
@@ -390,6 +440,13 @@ declare module '@tanstack/react-router' {
       path: '/my-attendance'
       fullPath: '/my-attendance'
       preLoaderRoute: typeof AuthedMyAttendanceRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/payments': {
+      id: '/_authed/payments'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof AuthedPaymentsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/projects': {
@@ -476,9 +533,12 @@ interface AuthedRouteChildren {
   AuthedApprovalsRoute: typeof AuthedApprovalsRoute
   AuthedAuditRoute: typeof AuthedAuditRoute
   AuthedBoqRoute: typeof AuthedBoqRoute
+  AuthedBudgetRoute: typeof AuthedBudgetRoute
+  AuthedCashRoute: typeof AuthedCashRoute
   AuthedLabourRoute: typeof AuthedLabourRoute
   AuthedMaterialRoute: typeof AuthedMaterialRoute
   AuthedMyAttendanceRoute: typeof AuthedMyAttendanceRoute
+  AuthedPaymentsRoute: typeof AuthedPaymentsRoute
   AuthedProjectsRoute: typeof AuthedProjectsRoute
   AuthedSettingsRoute: typeof AuthedSettingsRoute
   AuthedUsersRoute: typeof AuthedUsersRoute
@@ -497,9 +557,12 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedApprovalsRoute: AuthedApprovalsRoute,
   AuthedAuditRoute: AuthedAuditRoute,
   AuthedBoqRoute: AuthedBoqRoute,
+  AuthedBudgetRoute: AuthedBudgetRoute,
+  AuthedCashRoute: AuthedCashRoute,
   AuthedLabourRoute: AuthedLabourRoute,
   AuthedMaterialRoute: AuthedMaterialRoute,
   AuthedMyAttendanceRoute: AuthedMyAttendanceRoute,
+  AuthedPaymentsRoute: AuthedPaymentsRoute,
   AuthedProjectsRoute: AuthedProjectsRoute,
   AuthedSettingsRoute: AuthedSettingsRoute,
   AuthedUsersRoute: AuthedUsersRoute,

@@ -8,6 +8,285 @@ export type Database = {
   };
   public: {
     Tables: {
+      bills: {
+        Row: {
+          bill_date: string;
+          bill_no: string;
+          cost_code_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          deductions: number;
+          description: string | null;
+          due_date: string | null;
+          gross_amount: number;
+          gst_amount: number;
+          id: string;
+          kind: string;
+          org_id: string;
+          party_id: string;
+          po_id: string | null;
+          project_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          bill_date: string;
+          bill_no: string;
+          cost_code_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deductions?: number;
+          description?: string | null;
+          due_date?: string | null;
+          gross_amount: number;
+          gst_amount?: number;
+          id?: string;
+          kind?: string;
+          org_id?: string;
+          party_id: string;
+          po_id?: string | null;
+          project_id: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          bill_date?: string;
+          bill_no?: string;
+          cost_code_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          deductions?: number;
+          description?: string | null;
+          due_date?: string | null;
+          gross_amount?: number;
+          gst_amount?: number;
+          id?: string;
+          kind?: string;
+          org_id?: string;
+          party_id?: string;
+          po_id?: string | null;
+          project_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bills_cost_code_id_project_id_fkey";
+            columns: ["cost_code_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "cost_codes";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "bills_party_id_org_id_fkey";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "parties";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "bills_po_id_project_id_fkey";
+            columns: ["po_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "purchase_orders";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "bills_project_id_org_id_fkey";
+            columns: ["project_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
+      cash_entries: {
+        Row: {
+          amount: number;
+          category: string;
+          cost_code_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          entry_date: string;
+          id: string;
+          kind: string;
+          mode: string;
+          narration: string | null;
+          org_id: string;
+          party_id: string | null;
+          payment_id: string | null;
+          project_id: string;
+          ref: string | null;
+          updated_at: string;
+          updated_by: string | null;
+          worker_id: string | null;
+        };
+        Insert: {
+          amount: number;
+          category: string;
+          cost_code_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          entry_date: string;
+          id?: string;
+          kind: string;
+          mode?: string;
+          narration?: string | null;
+          org_id?: string;
+          party_id?: string | null;
+          payment_id?: string | null;
+          project_id: string;
+          ref?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          worker_id?: string | null;
+        };
+        Update: {
+          amount?: number;
+          category?: string;
+          cost_code_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          entry_date?: string;
+          id?: string;
+          kind?: string;
+          mode?: string;
+          narration?: string | null;
+          org_id?: string;
+          party_id?: string | null;
+          payment_id?: string | null;
+          project_id?: string;
+          ref?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+          worker_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cash_entries_cost_code_id_project_id_fkey";
+            columns: ["cost_code_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "cost_codes";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "cash_entries_party_id_org_id_fkey";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "parties";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "cash_entries_payment_id_project_id_fkey";
+            columns: ["payment_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "payments";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "cash_entries_project_id_org_id_fkey";
+            columns: ["project_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "cash_entries_worker_id_project_id_fkey";
+            columns: ["worker_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "workers";
+            referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
+      payments: {
+        Row: {
+          amount: number;
+          approved_at: string | null;
+          approved_by: string | null;
+          bill_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          mode: string;
+          no: string;
+          org_id: string;
+          party_id: string;
+          pay_date: string;
+          post_to_cash: boolean;
+          project_id: string;
+          ref: string | null;
+          remarks: string | null;
+          status: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          amount: number;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          bill_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          mode: string;
+          no: string;
+          org_id: string;
+          party_id: string;
+          pay_date: string;
+          post_to_cash?: boolean;
+          project_id: string;
+          ref?: string | null;
+          remarks?: string | null;
+          status?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          amount?: number;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          bill_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          mode?: string;
+          no?: string;
+          org_id?: string;
+          party_id?: string;
+          pay_date?: string;
+          post_to_cash?: boolean;
+          project_id?: string;
+          ref?: string | null;
+          remarks?: string | null;
+          status?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "payments_bill_id_project_id_fkey";
+            columns: ["bill_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "bills";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "payments_party_id_org_id_fkey";
+            columns: ["party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "parties";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "payments_project_id_org_id_fkey";
+            columns: ["project_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "org_id"];
+          },
+        ];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -1354,6 +1633,56 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      save_payment: { Args: { p_pay: Json }; Returns: Json };
+      decide_payment: {
+        Args: { p_decision: string; p_note?: string; p_payment_id: string };
+        Returns: undefined;
+      };
+      cash_summary: {
+        Args: { p_from: string; p_project_id: string; p_to: string };
+        Returns: {
+          closing: number;
+          mode: string;
+          opening: number;
+          total_in: number;
+          total_out: number;
+        }[];
+      };
+      party_dues: {
+        Args: { p_project_id?: string };
+        Returns: {
+          billed: number;
+          bills_count: number;
+          deductions: number;
+          kind: string;
+          last_bill: string | null;
+          name: string;
+          outstanding: number;
+          overdue: number;
+          paid: number;
+          party_id: string;
+          payable: number;
+          pending: number;
+        }[];
+      };
+      budget_summary: {
+        Args: { p_project_id: string };
+        Returns: {
+          actual: number;
+          balance: number;
+          billed: number;
+          budget: number;
+          cash: number;
+          code: string | null;
+          committed: number;
+          cost_code_id: string | null;
+          name: string;
+          qty: number | null;
+          rate: number | null;
+          sort: number;
+          unit: string | null;
+        }[];
+      };
       boq_progress: {
         Args: { p_project_id: string };
         Returns: {

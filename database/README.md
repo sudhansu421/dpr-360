@@ -9,6 +9,7 @@ applied once, in order, as one migration (applied directly to Supabase so far).
 | `phase-1-foundation.sql` | Organisations, settings, roles, profiles, projects, project members, audit log, RLS, sign-up RPCs |
 | `phase-2-site-operations.sql` | BOQ items, workers, attendance, DPRs with BOQ work rows, photos (private storage bucket), approval history, `save_dpr` / `decide_dpr` / `punch_worker` / `punch_all` / `boq_progress` |
 | `phase-3-material-purchase.sql` | Suppliers and contractors, material master, material requests, purchase orders with GST, goods receipts (GRN), stock issues, document numbers (MR-001, PO-001, GRN-001), `save_mr` / `decide_mr` / `save_po` / `decide_po` / `set_po_closed` / `receive_grn` / `stock_summary` / `po_item_received` |
+| `phase-4-money.sql` | Bills (invoices and RA bills with deductions), payments with approval (PAY-001), cash book, `save_payment` / `decide_payment` / `cash_summary` / `party_dues` / `budget_summary` |
 
 ## Phase 2 rules worth knowing
 
@@ -39,6 +40,27 @@ applied once, in order, as one migration (applied directly to Supabase so far).
   Issues (stock `out`) are plain inserts guarded by RLS. Dates can't be in the future.
 - `stock_summary()` gives balance and value at weighted average receipt rate,
   optionally as of a date, and lists materials below their reorder level.
+
+## Phase 4 rules worth knowing
+
+- Payments are written only through `save_payment()` and `decide_payment()`. A payment
+  from someone without Payments Approve waits as `pending` when the org requires payment
+  approval. Only approved payments count as paid; approved ones are locked except for
+  approvers, and deleting one needs Approve as well as Delete.
+- A payment against a bill must be for the same project and party, and can't take the
+  bill past its payable amount (gross less deductions), counting payments still waiting.
+  A bill can't be cut below what's already paid, can't change party once paid against,
+  and can't be deleted while it has payments.
+- A payment marked `post_to_cash` writes one cash book row when approved (category
+  "Payment to party"); sending it back or deleting it removes that row. Those rows can't be
+  edited or deleted directly. Other cash rows are plain inserts guarded by RLS.
+- Bill and cash dates can't be in the future.
+- `budget_summary()` gives per BOQ item: budget, committed (approved open POs minus bills
+  raised against them), billed, cash spent (excluding payment postings, which settle bills
+  already counted), actual and balance, plus one row for money not tagged to any item.
+  It is `security definer`, so a role with Budget view sees totals without reading bills.
+- `cash_summary()` and `party_dues()` run with the caller's rights, so RLS decides.
+- Cash users can now read parties and the project's workers (for labour advances).
 
 ## Tenancy and security model
 
@@ -91,4 +113,14 @@ psql -d dpr360_test3 -v ON_ERROR_STOP=1 \
   -f database/phase-3-material-purchase.sql \
   -f database/tests/phase-3-material.test.sql
 # last line printed: ALL PHASE 3 TESTS PASSED
+
+createdb dpr360_test4
+psql -d dpr360_test4 -v ON_ERROR_STOP=1 \
+  -f database/tests/supabase-shim.sql \
+  -f database/phase-1-foundation.sql \
+  -f database/phase-2-site-operations.sql \
+  -f database/phase-3-material-purchase.sql \
+  -f database/phase-4-money.sql \
+  -f database/tests/phase-4-money.test.sql
+# last line printed: ALL PHASE 4 TESTS PASSED
 ```

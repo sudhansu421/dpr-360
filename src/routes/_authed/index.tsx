@@ -7,7 +7,10 @@ import {
   ClipboardCheck,
   ClipboardList,
   HardHat,
+  IndianRupee,
   ListOrdered,
+  PiggyBank,
+  Receipt,
   Settings,
   Users,
 } from "lucide-react";
@@ -16,7 +19,10 @@ import { useMemo } from "react";
 import { DprStatusBadge } from "@/components/app/StatusBadge";
 import { Progress } from "@/components/ui/progress";
 import type { Project } from "@/lib/current-project";
-import { formatDate } from "@/lib/domain/dates";
+import { formatDate, monthBounds, monthOf } from "@/lib/domain/dates";
+import { budgetTotals, usedPct } from "@/lib/domain/finance";
+import { formatInr } from "@/lib/domain/project";
+import { useBudget, useCashSummary, useDues, usePendingPayments } from "@/lib/finance-data";
 import {
   useAttendance,
   useBoq,
@@ -91,6 +97,10 @@ function Dashboard() {
 
       {current && (can("dpr") || can("labour") || can("budget")) ? (
         <SiteToday project={current} />
+      ) : null}
+
+      {current && (can("cash") || can("payments") || can("budget")) ? (
+        <SiteMoney project={current} />
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -238,6 +248,68 @@ function SiteToday({ project }: { project: Project }) {
                 </div>
               </CardContent>
             </Card>
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function SiteMoney({ project }: { project: Project }) {
+  const { can } = useSession();
+  const today = useToday();
+  const { from } = monthBounds(monthOf(today));
+  const cash = useCashSummary(can("cash") ? project.id : undefined, from, today);
+  const dues = useDues(can("payments") ? project.id : undefined);
+  const budget = useBudget(can("budget") ? project.id : undefined);
+  const pendingPays = usePendingPayments(can("payments", "a"));
+
+  const cashInHand = cash.data?.find((m) => m.mode === "cash")?.closing;
+  const outstanding = (dues.data ?? []).reduce((s, d) => s + Math.max(d.outstanding, 0), 0);
+  const overdue = (dues.data ?? []).reduce((s, d) => s + d.overdue, 0);
+  const totals = budget.data ? budgetTotals(budget.data) : null;
+  const pct = totals ? usedPct(totals) : null;
+
+  return (
+    <div className="mb-6">
+      <h2 className="mb-3 text-sm font-medium text-muted-foreground">{project.name} · money</h2>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {can("cash") ? (
+          <Link to="/cash">
+            <Kpi
+              icon={IndianRupee}
+              label="Cash in hand"
+              value={cashInHand === undefined ? "–" : formatInr(cashInHand)}
+            />
+          </Link>
+        ) : null}
+        {can("payments") ? (
+          <Link to="/payments">
+            <Kpi
+              icon={Receipt}
+              label={
+                overdue > 0 ? `Owed to parties · ${formatInr(overdue)} overdue` : "Owed to parties"
+              }
+              value={dues.data ? formatInr(outstanding) : "–"}
+            />
+          </Link>
+        ) : null}
+        {can("payments", "a") ? (
+          <Link to="/approvals">
+            <Kpi
+              icon={ClipboardCheck}
+              label="Payments waiting for approval"
+              value={pendingPays.data?.length ?? 0}
+            />
+          </Link>
+        ) : null}
+        {can("budget") && totals && totals.budget > 0 ? (
+          <Link to="/budget">
+            <Kpi
+              icon={PiggyBank}
+              label={`Budget used · ${formatInr(totals.actual)} spent`}
+              value={pct === null ? "–" : `${pct}%`}
+            />
           </Link>
         ) : null}
       </div>

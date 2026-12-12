@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+  BookOpen,
   Building2,
   CalendarCheck,
   ClipboardCheck,
@@ -7,6 +8,8 @@ import {
   HardHat,
   History,
   ListOrdered,
+  PiggyBank,
+  Receipt,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -43,6 +46,7 @@ import { useCurrentProject } from "@/lib/current-project";
 import { displayLogin, orgUserAuthEmail } from "@/lib/domain/login-identity";
 import type { Action, ModuleKey } from "@/lib/domain/permissions";
 import { useMe, useSession } from "@/lib/session";
+import { usePendingPayments } from "@/lib/finance-data";
 import { usePendingMrs, usePendingPos } from "@/lib/material-data";
 import { usePendingDprs } from "@/lib/site-data";
 
@@ -54,6 +58,9 @@ interface NavItem {
     | "/labour"
     | "/my-attendance"
     | "/boq"
+    | "/budget"
+    | "/cash"
+    | "/payments"
     | "/material"
     | "/purchase"
     | "/projects"
@@ -75,6 +82,9 @@ const NAV: NavItem[] = [
   { to: "/material", label: "Material & Stores", icon: Package, module: "material" },
   { to: "/purchase", label: "Purchase Orders", icon: ShoppingCart, module: "purchase" },
   { to: "/boq", label: "BOQ Items", icon: ListOrdered, module: "budget" },
+  { to: "/budget", label: "Budget", icon: PiggyBank, module: "budget" },
+  { to: "/cash", label: "Cash Book", icon: Wallet, module: "cash" },
+  { to: "/payments", label: "Bills & Payments", icon: Receipt, module: "payments" },
   { to: "/projects", label: "Projects / Sites", icon: Building2, module: "projects" },
   { to: "/users", label: "Users & Access", icon: Users, module: "users" },
   { to: "/settings", label: "Settings", icon: Settings, module: "settings" },
@@ -82,7 +92,7 @@ const NAV: NavItem[] = [
 ];
 
 const COMING: { label: string; icon: LucideIcon; module: ModuleKey; phase: number }[] = [
-  { label: "Cash, Bills & Payments", icon: Wallet, module: "cash", phase: 4 },
+  { label: "Reports", icon: BookOpen, module: "reports", phase: 5 },
 ];
 
 function initials(name: string) {
@@ -101,7 +111,7 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
     <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4 text-sm">
       {NAV.filter((n) =>
         n.to === "/approvals"
-          ? can("dpr", "a") || can("material", "a") || can("purchase", "a")
+          ? can("dpr", "a") || can("material", "a") || can("purchase", "a") || can("payments", "a")
           : can(n.module, n.action ?? "v"),
       ).map((n) => {
         const active = n.to === "/" ? pathname === "/" : pathname.startsWith(n.to);
@@ -149,7 +159,12 @@ function PendingCount() {
   const dprs = usePendingDprs(can("dpr", "a"));
   const mrs = usePendingMrs(can("material", "a"));
   const pos = usePendingPos(can("purchase", "a"));
-  const n = (dprs.data?.length ?? 0) + (mrs.data?.length ?? 0) + (pos.data?.length ?? 0);
+  const pays = usePendingPayments(can("payments", "a"));
+  const n =
+    (dprs.data?.length ?? 0) +
+    (mrs.data?.length ?? 0) +
+    (pos.data?.length ?? 0) +
+    (pays.data?.length ?? 0);
   if (n === 0) return null;
   return (
     <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">

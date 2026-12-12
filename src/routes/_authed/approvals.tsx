@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check } from "lucide-react";
-import type { ReactNode } from "react";
+import { Check, Undo2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/app/PageHeader";
+import { SendBackPaymentDialog, useApprovePayment } from "@/components/finance/decide";
 import { useApprove } from "@/components/material/decide";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,6 +22,8 @@ import { useCurrentProject } from "@/lib/current-project";
 import { formatDate } from "@/lib/domain/dates";
 import { friendlyError } from "@/lib/domain/errors";
 import { formatInr } from "@/lib/domain/project";
+import { PAY_MODE_LABEL } from "@/lib/domain/finance";
+import { usePendingPayments } from "@/lib/finance-data";
 import { usePendingMrs, usePendingPos } from "@/lib/material-data";
 import { useSession } from "@/lib/session";
 import { siteKeys, usePendingDprs } from "@/lib/site-data";
@@ -35,8 +38,9 @@ function Approvals() {
   const canDpr = can("dpr", "a");
   const canMr = can("material", "a");
   const canPo = can("purchase", "a");
+  const canPay = can("payments", "a");
 
-  if (!canDpr && !canMr && !canPo) {
+  if (!canDpr && !canMr && !canPo && !canPay) {
     return (
       <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
         Your role doesn't include approving anything. Ask your Admin if you need it.
@@ -53,6 +57,7 @@ function Approvals() {
         {canDpr ? <DprSection /> : null}
         {canMr ? <MrSection /> : null}
         {canPo ? <PoSection /> : null}
+        {canPay ? <PaymentSection /> : null}
       </div>
     </>
   );
@@ -256,5 +261,80 @@ function PoSection() {
         </TableRow>
       ))}
     </Section>
+  );
+}
+
+function PaymentSection() {
+  const pending = usePendingPayments(true);
+  const approve = useApprovePayment();
+  const open = useOpenInProject();
+  const [sendingBack, setSendingBack] = useState<{ id: string; no: string } | null>(null);
+  const list = pending.data ?? [];
+  return (
+    <>
+      <Section
+        title="Payments"
+        count={list.length}
+        loading={pending.isPending}
+        head={
+          <>
+            <TableHead>Payment</TableHead>
+            <TableHead>Project</TableHead>
+            <TableHead className="hidden sm:table-cell">Paid to</TableHead>
+            <TableHead className="text-right">Amount</TableHead>
+            <TableHead className="w-48" />
+          </>
+        }
+      >
+        {list.map((p) => (
+          <TableRow key={p.id}>
+            <TableCell className="whitespace-nowrap">
+              <span className="font-mono text-xs font-medium">{p.no}</span>{" "}
+              <span className="text-muted-foreground">{formatDate(p.pay_date)}</span>
+            </TableCell>
+            <TableCell>{p.projects?.name}</TableCell>
+            <TableCell className="hidden sm:table-cell">
+              {p.parties?.name}
+              <div className="text-xs text-muted-foreground">
+                {[p.bills ? `Bill ${p.bills.bill_no}` : "Advance", PAY_MODE_LABEL[p.mode], p.ref]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+            </TableCell>
+            <TableCell className="text-right tabular-nums">{formatInr(p.amount)}</TableCell>
+            <TableCell className="space-x-2 whitespace-nowrap text-right">
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  to="/payments"
+                  search={{ tab: "payments" }}
+                  onClick={() => open(p.project_id)}
+                >
+                  Open
+                </Link>
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label="Send payment back"
+                className="size-8"
+                onClick={() => setSendingBack({ id: p.id, no: p.no })}
+              >
+                <Undo2 className="size-4" />
+              </Button>
+              <Button size="sm" disabled={approve.isPending} onClick={() => approve.mutate(p.id)}>
+                <Check className="mr-1 size-4" /> Approve
+              </Button>
+            </TableCell>
+          </TableRow>
+        ))}
+      </Section>
+      {sendingBack ? (
+        <SendBackPaymentDialog
+          id={sendingBack.id}
+          label={sendingBack.no}
+          onClose={() => setSendingBack(null)}
+        />
+      ) : null}
+    </>
   );
 }
