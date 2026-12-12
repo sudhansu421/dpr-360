@@ -10,6 +10,7 @@ applied once, in order, as one migration (applied directly to Supabase so far).
 | `phase-2-site-operations.sql` | BOQ items, workers, attendance, DPRs with BOQ work rows, photos (private storage bucket), approval history, `save_dpr` / `decide_dpr` / `punch_worker` / `punch_all` / `boq_progress` |
 | `phase-3-material-purchase.sql` | Suppliers and contractors, material master, material requests, purchase orders with GST, goods receipts (GRN), stock issues, document numbers (MR-001, PO-001, GRN-001), `save_mr` / `decide_mr` / `save_po` / `decide_po` / `set_po_closed` / `receive_grn` / `stock_summary` / `po_item_received` |
 | `phase-4-money.sql` | Bills (invoices and RA bills with deductions), payments with approval (PAY-001), cash book, `save_payment` / `decide_payment` / `cash_summary` / `party_dues` / `budget_summary` |
+| `phase-5-reports-rollout.sql` | Site tag on every audit log row (`audit_log.project_id`, back-filled), private `org-assets` bucket for the company logo, `site_rollout_status()` |
 
 ## Phase 2 rules worth knowing
 
@@ -61,6 +62,21 @@ applied once, in order, as one migration (applied directly to Supabase so far).
   It is `security definer`, so a role with Budget view sees totals without reading bills.
 - `cash_summary()` and `party_dues()` run with the caller's rights, so RLS decides.
 - Cash users can now read parties and the project's workers (for labour advances).
+
+## Phase 5 rules worth knowing
+
+- Reports read existing tables and functions with the user's own rights, so a report
+  never shows more than the screens do. The app lists a report only when the role has
+  Reports view and view on the module behind it.
+- `audit_log.project_id` is filled by `write_audit()` from the row's `project_id` (or the
+  project's own id). It has no foreign key, so a deleted site's history stays readable.
+- The company logo lives at `org-assets/<org_id>/logo-*.png|jpg|webp` (private, 1 MB).
+  Everyone in the org can read it for printing; only Settings Edit can add, change or
+  remove it. `org_settings.logo_path` must point inside the org's own folder.
+- `site_rollout_status()` returns counts only (BOQ items, workers, users, DPRs and
+  attendance days in the last 7 days) for each site the caller can open, to roles with
+  Reports or Projects view. It is `security definer` so an owner sees set-up gaps without
+  rights on every module.
 
 ## Tenancy and security model
 
@@ -123,4 +139,15 @@ psql -d dpr360_test4 -v ON_ERROR_STOP=1 \
   -f database/phase-4-money.sql \
   -f database/tests/phase-4-money.test.sql
 # last line printed: ALL PHASE 4 TESTS PASSED
+
+createdb dpr360_test5
+psql -d dpr360_test5 -v ON_ERROR_STOP=1 \
+  -f database/tests/supabase-shim.sql \
+  -f database/phase-1-foundation.sql \
+  -f database/phase-2-site-operations.sql \
+  -f database/phase-3-material-purchase.sql \
+  -f database/phase-4-money.sql \
+  -f database/phase-5-reports-rollout.sql \
+  -f database/tests/phase-5-reports.test.sql
+# last line printed: ALL PHASE 5 TESTS PASSED
 ```

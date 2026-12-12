@@ -3,6 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { InstallCard } from "@/components/app/InstallApp";
+import { LogoCard } from "@/components/app/LogoCard";
 import { PageHeader } from "@/components/app/PageHeader";
 import { RequirePerm } from "@/components/app/RequirePerm";
 import { Button } from "@/components/ui/button";
@@ -169,6 +171,8 @@ function SettingsPage() {
             {text("gstin", "GSTIN")}
           </CardContent>
         </Card>
+        <LogoCard />
+        <InstallCard />
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Attendance and wages</CardTitle>

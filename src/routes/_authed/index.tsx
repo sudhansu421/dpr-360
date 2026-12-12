@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  Activity,
   Building2,
   CheckCircle2,
   Circle,
@@ -22,6 +23,7 @@ import type { Project } from "@/lib/current-project";
 import { formatDate, monthBounds, monthOf } from "@/lib/domain/dates";
 import { budgetTotals, usedPct } from "@/lib/domain/finance";
 import { formatInr } from "@/lib/domain/project";
+import { rolloutStage } from "@/lib/domain/reports";
 import { useBudget, useCashSummary, useDues, usePendingPayments } from "@/lib/finance-data";
 import {
   useAttendance,
@@ -67,6 +69,8 @@ function Dashboard() {
     },
   });
 
+  const setupBoq = useBoq(current && can("budget", "c") ? current.id : undefined);
+  const setupWorkers = useWorkers(current && can("labour", "c") ? current.id : undefined);
   const settingsDone = Boolean(me.settings.address || me.settings.phone || me.settings.gstin);
   const steps = [
     {
@@ -87,6 +91,24 @@ function Dashboard() {
       to: "/settings" as const,
       show: can("settings", "e"),
     },
+    {
+      done: Boolean(me.settings.logo_path),
+      label: "Upload the company logo for printouts",
+      to: "/settings" as const,
+      show: can("settings", "e"),
+    },
+    {
+      done: (setupBoq.data?.length ?? 0) > 0,
+      label: current ? `Load the BOQ for ${current.name}` : "Load the BOQ for your site",
+      to: "/boq" as const,
+      show: Boolean(current) && can("budget", "c"),
+    },
+    {
+      done: (setupWorkers.data?.length ?? 0) > 0,
+      label: current ? `Add workers at ${current.name}` : "Add workers at your site",
+      to: "/labour" as const,
+      show: Boolean(current) && can("labour", "c"),
+    },
   ].filter((s) => s.show);
 
   const firstName = me.profile.full_name.split(" ")[0] ?? me.profile.full_name;
@@ -102,6 +124,8 @@ function Dashboard() {
       {current && (can("cash") || can("payments") || can("budget")) ? (
         <SiteMoney project={current} />
       ) : null}
+
+      {can("reports") && can("projects") && projects.length > 0 ? <RolloutCard /> : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Kpi icon={Building2} label="Projects you can see" value={projects.length} />
@@ -360,5 +384,50 @@ function Kpi({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+function RolloutCard() {
+  const today = useToday();
+  const sites = useQuery({
+    queryKey: ["rollout-status"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("site_rollout_status");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  if (!sites.data) return null;
+  const ongoing = sites.data
+    .map((r) => ({
+      ...r,
+      boq_items: Number(r.boq_items),
+      active_workers: Number(r.active_workers),
+      members: Number(r.members),
+      dprs_7d: Number(r.dprs_7d),
+      approved_7d: Number(r.approved_7d),
+      pending_dprs: Number(r.pending_dprs),
+      punch_days_7d: Number(r.punch_days_7d),
+    }))
+    .filter((r) => r.status === "ongoing");
+  if (ongoing.length === 0) return null;
+  const live = ongoing.filter((r) => rolloutStage(r, today) === "live").length;
+  return (
+    <Link to="/reports/$reportId" params={{ reportId: "rollout" }} className="mb-6 block">
+      <Card className="transition-colors hover:border-primary/50">
+        <CardContent className="flex flex-wrap items-center gap-4 p-5">
+          <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Activity className="size-5" />
+          </div>
+          <div className="min-w-48 flex-1">
+            <div className="text-sm text-muted-foreground">Site rollout</div>
+            <div className="text-lg font-semibold">
+              {live} of {ongoing.length} ongoing {ongoing.length === 1 ? "site" : "sites"} live
+            </div>
+          </div>
+          <Progress value={(live / ongoing.length) * 100} className="h-2 w-full sm:w-48" />
+        </CardContent>
+      </Card>
+    </Link>
   );
 }

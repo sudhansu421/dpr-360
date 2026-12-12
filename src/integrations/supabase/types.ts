@@ -297,6 +297,7 @@ export type Database = {
           new_data: Json | null;
           old_data: Json | null;
           org_id: string;
+          project_id: string | null;
           summary: string | null;
           user_id: string | null;
           user_name: string | null;
@@ -310,6 +311,7 @@ export type Database = {
           new_data?: Json | null;
           old_data?: Json | null;
           org_id: string;
+          project_id?: string | null;
           summary?: string | null;
           user_id?: string | null;
           user_name?: string | null;
@@ -323,6 +325,7 @@ export type Database = {
           new_data?: Json | null;
           old_data?: Json | null;
           org_id?: string;
+          project_id?: string | null;
           summary?: string | null;
           user_id?: string | null;
           user_name?: string | null;
@@ -1682,6 +1685,28 @@ export type Database = {
           sort: number;
           unit: string | null;
         }[];
+      };
+      site_rollout_status: {
+        Args: never;
+        Returns: {
+          active_workers: number;
+          approved_7d: number;
+          boq_items: number;
+          first_dpr_date: string | null;
+          last_dpr_date: string | null;
+          last_punch_date: string | null;
+          members: number;
+          name: string;
+          dprs_7d: number;
+          pending_dprs: number;
+          project_id: string;
+          punch_days_7d: number;
+          status: string;
+        }[];
+      };
+      storage_org_folder_ok: {
+        Args: { p_name: string; p_write: boolean };
+        Returns: boolean;
       };
       boq_progress: {
         Args: { p_project_id: string };

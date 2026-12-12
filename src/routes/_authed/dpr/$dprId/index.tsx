@@ -4,6 +4,7 @@ import { ArrowLeft, Camera, Check, Pencil, Printer, Trash2, Undo2, X } from "luc
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { Letterhead } from "@/components/app/Letterhead";
 import { RequirePerm } from "@/components/app/RequirePerm";
 import { DprStatusBadge } from "@/components/app/StatusBadge";
 import { Manpower } from "@/components/dpr/Manpower";
@@ -178,23 +179,18 @@ function DprView() {
       ) : null}
 
       <article className="space-y-6 rounded-lg border bg-background p-5 text-sm shadow-sm md:p-8 print:border-0 print:p-0 print:shadow-none">
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-4">
-          <div>
-            <div className="text-lg font-bold">{me.org.name}</div>
-            <div className="text-xs text-muted-foreground">
-              {[s.address, s.phone, s.email].filter(Boolean).join(" · ")}
-              {s.gstin ? ` · GSTIN ${s.gstin}` : ""}
-            </div>
-          </div>
-          <div className="text-right">
-            <div className="text-base font-semibold uppercase tracking-wide">
-              Daily Progress Report
-            </div>
-            <div className="mt-1">
-              <DprStatusBadge status={d.status} />
-            </div>
-          </div>
-        </header>
+        <Letterhead
+          right={
+            <>
+              <div className="text-base font-semibold uppercase tracking-wide">
+                Daily Progress Report
+              </div>
+              <div className="mt-1">
+                <DprStatusBadge status={d.status} />
+              </div>
+            </>
+          }
+        />
 
         <dl className="grid grid-cols-2 gap-x-6 gap-y-2 md:grid-cols-4">
           <Info label="Project" value={project?.name ?? "—"} />
