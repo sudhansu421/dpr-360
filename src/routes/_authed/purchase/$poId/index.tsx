@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Letterhead } from "@/components/app/Letterhead";
 import { RequirePerm } from "@/components/app/RequirePerm";
 import { PoStateBadge } from "@/components/app/StatusBadge";
 import { SendBackDialog, useApprove } from "@/components/material/decide";
@@ -193,22 +194,17 @@ function PoView() {
       ) : null}
 
       <article className="space-y-6 rounded-lg border bg-background p-5 text-sm shadow-sm md:p-8 print:border-0 print:p-0 print:shadow-none">
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-4">
-          <div>
-            <div className="text-lg font-bold">{me.org.name}</div>
-            <div className="max-w-md text-xs text-muted-foreground">
-              {[s.address, s.phone, s.email].filter(Boolean).join(" · ")}
-              {s.gstin ? ` · GSTIN ${s.gstin}` : ""}
-            </div>
-          </div>
-          <div className="text-right">
-            <div className="text-base font-semibold uppercase tracking-wide">Purchase Order</div>
-            <div className="font-mono text-base">{p.no}</div>
-            <div className="mt-1 print:hidden">
-              <PoStateBadge state={p.state} />
-            </div>
-          </div>
-        </header>
+        <Letterhead
+          right={
+            <>
+              <div className="text-base font-semibold uppercase tracking-wide">Purchase Order</div>
+              <div className="font-mono text-base">{p.no}</div>
+              <div className="mt-1 print:hidden">
+                <PoStateBadge state={p.state} />
+              </div>
+            </>
+          }
+        />
 
         <div className="grid gap-6 md:grid-cols-2">
           <div>

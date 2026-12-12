@@ -31,6 +31,8 @@ import { Route as AuthedDprIndexRouteImport } from './routes/_authed/dpr/index'
 import { Route as AuthedDprNewRouteImport } from './routes/_authed/dpr/new'
 import { Route as AuthedPurchaseIndexRouteImport } from './routes/_authed/purchase/index'
 import { Route as AuthedPurchaseNewRouteImport } from './routes/_authed/purchase/new'
+import { Route as AuthedReportsIndexRouteImport } from './routes/_authed/reports/index'
+import { Route as AuthedReportsReportIdRouteImport } from './routes/_authed/reports/$reportId'
 import { Route as AuthedDprDprIdIndexRouteImport } from './routes/_authed/dpr/$dprId/index'
 import { Route as AuthedDprDprIdEditRouteImport } from './routes/_authed/dpr/$dprId/edit'
 import { Route as AuthedPurchasePoIdIndexRouteImport } from './routes/_authed/purchase/$poId/index'
@@ -145,6 +147,16 @@ const AuthedPurchaseNewRoute = AuthedPurchaseNewRouteImport.update({
   path: '/purchase/new',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedReportsIndexRoute = AuthedReportsIndexRouteImport.update({
+  id: '/reports/',
+  path: '/reports/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedReportsReportIdRoute = AuthedReportsReportIdRouteImport.update({
+  id: '/reports/$reportId',
+  path: '/reports/$reportId',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedDprDprIdIndexRoute = AuthedDprDprIdIndexRouteImport.update({
   id: '/dpr/$dprId/',
   path: '/dpr/$dprId/',
@@ -186,8 +198,10 @@ export interface FileRoutesByFullPath {
   '/users': typeof AuthedUsersRoute
   '/dpr/new': typeof AuthedDprNewRoute
   '/purchase/new': typeof AuthedPurchaseNewRoute
+  '/reports/$reportId': typeof AuthedReportsReportIdRoute
   '/dpr/': typeof AuthedDprIndexRoute
   '/purchase/': typeof AuthedPurchaseIndexRoute
+  '/reports/': typeof AuthedReportsIndexRoute
   '/dpr/$dprId/edit': typeof AuthedDprDprIdEditRoute
   '/purchase/$poId/edit': typeof AuthedPurchasePoIdEditRoute
   '/dpr/$dprId/': typeof AuthedDprDprIdIndexRoute
@@ -213,8 +227,10 @@ export interface FileRoutesByTo {
   '/': typeof AuthedIndexRoute
   '/dpr/new': typeof AuthedDprNewRoute
   '/purchase/new': typeof AuthedPurchaseNewRoute
+  '/reports/$reportId': typeof AuthedReportsReportIdRoute
   '/dpr': typeof AuthedDprIndexRoute
   '/purchase': typeof AuthedPurchaseIndexRoute
+  '/reports': typeof AuthedReportsIndexRoute
   '/dpr/$dprId/edit': typeof AuthedDprDprIdEditRoute
   '/purchase/$poId/edit': typeof AuthedPurchasePoIdEditRoute
   '/dpr/$dprId': typeof AuthedDprDprIdIndexRoute
@@ -242,8 +258,10 @@ export interface FileRoutesById {
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/dpr/new': typeof AuthedDprNewRoute
   '/_authed/purchase/new': typeof AuthedPurchaseNewRoute
+  '/_authed/reports/$reportId': typeof AuthedReportsReportIdRoute
   '/_authed/dpr/': typeof AuthedDprIndexRoute
   '/_authed/purchase/': typeof AuthedPurchaseIndexRoute
+  '/_authed/reports/': typeof AuthedReportsIndexRoute
   '/_authed/dpr/$dprId/edit': typeof AuthedDprDprIdEditRoute
   '/_authed/purchase/$poId/edit': typeof AuthedPurchasePoIdEditRoute
   '/_authed/dpr/$dprId/': typeof AuthedDprDprIdIndexRoute
@@ -271,8 +289,10 @@ export interface FileRouteTypes {
     | '/users'
     | '/dpr/new'
     | '/purchase/new'
+    | '/reports/$reportId'
     | '/dpr/'
     | '/purchase/'
+    | '/reports/'
     | '/dpr/$dprId/edit'
     | '/purchase/$poId/edit'
     | '/dpr/$dprId/'
@@ -298,8 +318,10 @@ export interface FileRouteTypes {
     | '/'
     | '/dpr/new'
     | '/purchase/new'
+    | '/reports/$reportId'
     | '/dpr'
     | '/purchase'
+    | '/reports'
     | '/dpr/$dprId/edit'
     | '/purchase/$poId/edit'
     | '/dpr/$dprId'
@@ -326,8 +348,10 @@ export interface FileRouteTypes {
     | '/_authed/'
     | '/_authed/dpr/new'
     | '/_authed/purchase/new'
+    | '/_authed/reports/$reportId'
     | '/_authed/dpr/'
     | '/_authed/purchase/'
+    | '/_authed/reports/'
     | '/_authed/dpr/$dprId/edit'
     | '/_authed/purchase/$poId/edit'
     | '/_authed/dpr/$dprId/'
@@ -498,6 +522,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedPurchaseNewRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/reports/': {
+      id: '/_authed/reports/'
+      path: '/reports'
+      fullPath: '/reports/'
+      preLoaderRoute: typeof AuthedReportsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/reports/$reportId': {
+      id: '/_authed/reports/$reportId'
+      path: '/reports/$reportId'
+      fullPath: '/reports/$reportId'
+      preLoaderRoute: typeof AuthedReportsReportIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/dpr/$dprId/': {
       id: '/_authed/dpr/$dprId/'
       path: '/dpr/$dprId'
@@ -545,8 +583,10 @@ interface AuthedRouteChildren {
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedDprNewRoute: typeof AuthedDprNewRoute
   AuthedPurchaseNewRoute: typeof AuthedPurchaseNewRoute
+  AuthedReportsReportIdRoute: typeof AuthedReportsReportIdRoute
   AuthedDprIndexRoute: typeof AuthedDprIndexRoute
   AuthedPurchaseIndexRoute: typeof AuthedPurchaseIndexRoute
+  AuthedReportsIndexRoute: typeof AuthedReportsIndexRoute
   AuthedDprDprIdEditRoute: typeof AuthedDprDprIdEditRoute
   AuthedPurchasePoIdEditRoute: typeof AuthedPurchasePoIdEditRoute
   AuthedDprDprIdIndexRoute: typeof AuthedDprDprIdIndexRoute
@@ -569,8 +609,10 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedDprNewRoute: AuthedDprNewRoute,
   AuthedPurchaseNewRoute: AuthedPurchaseNewRoute,
+  AuthedReportsReportIdRoute: AuthedReportsReportIdRoute,
   AuthedDprIndexRoute: AuthedDprIndexRoute,
   AuthedPurchaseIndexRoute: AuthedPurchaseIndexRoute,
+  AuthedReportsIndexRoute: AuthedReportsIndexRoute,
   AuthedDprDprIdEditRoute: AuthedDprDprIdEditRoute,
   AuthedPurchasePoIdEditRoute: AuthedPurchasePoIdEditRoute,
   AuthedDprDprIdIndexRoute: AuthedDprDprIdIndexRoute,

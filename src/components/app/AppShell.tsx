@@ -24,6 +24,7 @@ import {
 import { useState, type ReactNode } from "react";
 
 import { BrandMark } from "@/components/app/AuthLayout";
+import { InstallMenuButton } from "@/components/app/InstallApp";
 import { ChangePasswordDialog } from "@/components/app/ChangePasswordDialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,6 +67,7 @@ interface NavItem {
     | "/projects"
     | "/users"
     | "/settings"
+    | "/reports"
     | "/audit";
   label: string;
   icon: LucideIcon;
@@ -85,14 +87,11 @@ const NAV: NavItem[] = [
   { to: "/budget", label: "Budget", icon: PiggyBank, module: "budget" },
   { to: "/cash", label: "Cash Book", icon: Wallet, module: "cash" },
   { to: "/payments", label: "Bills & Payments", icon: Receipt, module: "payments" },
+  { to: "/reports", label: "Reports", icon: BookOpen, module: "reports" },
   { to: "/projects", label: "Projects / Sites", icon: Building2, module: "projects" },
   { to: "/users", label: "Users & Access", icon: Users, module: "users" },
   { to: "/settings", label: "Settings", icon: Settings, module: "settings" },
   { to: "/audit", label: "Audit Log", icon: History, module: "audit" },
-];
-
-const COMING: { label: string; icon: LucideIcon; module: ModuleKey; phase: number }[] = [
-  { label: "Reports", icon: BookOpen, module: "reports", phase: 5 },
 ];
 
 function initials(name: string) {
@@ -132,24 +131,6 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
           </Link>
         );
       })}
-      {COMING.some((c) => can(c.module)) ? (
-        <>
-          <div className="mt-5 px-3 pb-1 text-xs uppercase tracking-wide text-sidebar-foreground/45">
-            Coming next
-          </div>
-          {COMING.filter((c) => can(c.module)).map((c) => (
-            <div
-              key={c.label}
-              className="flex items-center gap-3 rounded-md px-3 py-2 text-sidebar-foreground/40"
-              aria-disabled
-            >
-              <c.icon className="size-4" />
-              <span className="flex-1">{c.label}</span>
-              <span className="text-[10px]">Phase {c.phase}</span>
-            </div>
-          ))}
-        </>
-      ) : null}
     </nav>
   );
 }
@@ -213,6 +194,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="text-xs text-sidebar-foreground/55">Org code: {me.org.org_code}</div>
       </div>
       <Nav onNavigate={() => setMobileOpen(false)} />
+      <div className="px-3 pb-3 empty:hidden">
+        <InstallMenuButton onDone={() => setMobileOpen(false)} />
+      </div>
     </div>
   );
 
