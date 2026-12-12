@@ -45,7 +45,9 @@ import {
 import { matKeys, useParties, type Party } from "@/lib/material-data";
 import { useSession } from "@/lib/session";
 
-export function SuppliersTab() {
+/** Supplier and contractor master. Purchase calls them suppliers; Bills & Payments, parties. */
+export function SuppliersTab({ noun = "supplier" }: { noun?: "supplier" | "party" }) {
+  const plural = noun === "party" ? "parties" : "suppliers";
   const { can } = useSession();
   const parties = useParties({ includeInactive: true });
   const [editing, setEditing] = useState<Party | "new" | null>(null);
@@ -67,14 +69,14 @@ export function SuppliersTab() {
         <Input
           className="max-w-xs"
           placeholder="Search name, GSTIN or phone"
-          aria-label="Search suppliers"
+          aria-label={`Search ${plural}`}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <div className="flex-1" />
         {canAdd ? (
           <Button onClick={() => setEditing("new")}>
-            <Plus className="mr-1 size-4" /> Add supplier
+            <Plus className="mr-1 size-4" /> Add {noun}
           </Button>
         ) : null}
       </div>
@@ -94,11 +96,7 @@ export function SuppliersTab() {
             {list.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
-                  {parties.isPending
-                    ? "Loading…"
-                    : q
-                      ? "No supplier matches."
-                      : "No suppliers yet."}
+                  {parties.isPending ? "Loading…" : q ? `No ${noun} matches.` : `No ${plural} yet.`}
                 </TableCell>
               </TableRow>
             ) : (
@@ -146,7 +144,11 @@ export function SuppliersTab() {
         </Table>
       </Card>
       {editing ? (
-        <PartyDialog party={editing === "new" ? null : editing} onClose={() => setEditing(null)} />
+        <PartyDialog
+          party={editing === "new" ? null : editing}
+          noun={noun}
+          onClose={() => setEditing(null)}
+        />
       ) : null}
     </div>
   );
@@ -154,10 +156,12 @@ export function SuppliersTab() {
 
 export function PartyDialog({
   party,
+  noun = "supplier",
   onClose,
   onCreated,
 }: {
   party: Party | null;
+  noun?: "supplier" | "party";
   onClose: () => void;
   onCreated?: (id: string) => void;
 }) {
@@ -203,7 +207,9 @@ export function PartyDialog({
       return data.id;
     },
     onSuccess: async (id) => {
-      toast.success(party ? "Supplier updated." : "Supplier added.");
+      toast.success(
+        party ? `${party.name} updated.` : `${noun === "party" ? "Party" : "Supplier"} added.`,
+      );
       await queryClient.invalidateQueries({ queryKey: matKeys.parties });
       if (!party) onCreated?.(id);
       onClose();
@@ -215,7 +221,7 @@ export function PartyDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{party ? `Edit ${party.name}` : "Add supplier"}</DialogTitle>
+          <DialogTitle>{party ? `Edit ${party.name}` : `Add ${noun}`}</DialogTitle>
         </DialogHeader>
         <form
           className="space-y-4"
