@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { auditChanges } from "./audit";
 import { buildRegister } from "./attendance";
 import {
   buildBudget,
@@ -455,22 +454,5 @@ describe("rollout", () => {
     const t = buildRollout([{ ...site, boq_items: 0, active_workers: 0 }, site], TODAY);
     expect(t.rows[0]?.["todo"]).toBe("Add BOQ, workers");
     expect(t.summary?.map((s) => s.value)).toEqual([2, 1, 1]);
-  });
-});
-
-describe("audit changes", () => {
-  it("lists changed fields only, hides bookkeeping", () => {
-    const c = auditChanges(
-      { id: "x", name: "Old", qty: 1, updated_at: "a", is_active: true },
-      { id: "x", name: "New", qty: 1, updated_at: "b", is_active: false },
-    );
-    expect(c).toEqual([
-      { field: "is_active", label: "Is active", before: "Yes", after: "No" },
-      { field: "name", label: "Name", before: "Old", after: "New" },
-    ]);
-  });
-  it("a new row lists what it set", () => {
-    const c = auditChanges(null, { name: "Cement", party_id: "p", remarks: null });
-    expect(c.map((x) => x.label)).toEqual(["Name", "Party"]);
   });
 });

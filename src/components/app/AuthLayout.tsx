@@ -33,7 +33,7 @@ export function AuthLayout({
           </h2>
           <p className="text-sidebar-foreground/75">
             Daily progress reports with photos, labour attendance, material and purchase, cash and
-            vendor dues, with approvals and a full audit trail.
+            vendor dues, with approvals.
           </p>
           <ul className="space-y-2 text-sm text-sidebar-foreground/75">
             <li>Role-based access for owners, engineers, accounts and labour</li>

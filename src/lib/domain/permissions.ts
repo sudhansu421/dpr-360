@@ -29,7 +29,6 @@ export const MODULES = {
   masters: { label: "Masters: Vendors, Customers, Materials, Employees, Heads", actions: "vced" },
   reports: { label: "Reports", actions: "v" },
   users: { label: "Users & Access", actions: "vced" },
-  audit: { label: "Audit Log", actions: "v" },
   settings: { label: "Settings", actions: "ve" },
 } as const satisfies Record<string, { label: string; actions: string }>;
 export type ModuleKey = keyof typeof MODULES;

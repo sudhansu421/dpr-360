@@ -6,7 +6,6 @@ import {
   ClipboardCheck,
   ClipboardList,
   HardHat,
-  History,
   ListOrdered,
   PiggyBank,
   Receipt,
@@ -68,8 +67,7 @@ interface NavItem {
     | "/masters"
     | "/users"
     | "/settings"
-    | "/reports"
-    | "/audit";
+    | "/reports";
   label: string;
   icon: LucideIcon;
   module: ModuleKey;
@@ -92,7 +90,6 @@ const NAV: NavItem[] = [
   { to: "/masters", label: "Masters", icon: Building2, module: "masters" },
   { to: "/users", label: "Users & Access", icon: Users, module: "users" },
   { to: "/settings", label: "Settings", icon: Settings, module: "settings" },
-  { to: "/audit", label: "Audit Log", icon: History, module: "audit" },
 ];
 
 function initials(name: string) {

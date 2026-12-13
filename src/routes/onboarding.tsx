@@ -203,7 +203,7 @@ function OnboardingPage() {
             required
           />
           <p className="text-xs text-muted-foreground">
-            You'll sign in with your email. This name shows on reports and the audit log.
+            You'll sign in with your email. This name shows on reports.
           </p>
         </div>
         <Button

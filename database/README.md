@@ -12,6 +12,7 @@ applied once, in order, as one migration (applied directly to Supabase so far).
 | `phase-4-money.sql` | Bills (invoices and RA bills with deductions), payments with approval (PAY-001), cash book, `save_payment` / `decide_payment` / `cash_summary` / `party_dues` / `budget_summary` |
 | `phase-5-reports-rollout.sql` | Site tag on every audit log row (`audit_log.project_id`, back-filled), private `org-assets` bucket for the company logo, `site_rollout_status()` |
 | `phase-6-masters.sql` | Masters: customers, employees, expense / income heads (17 defaults per org), a `masters` permission, id links replacing typed names (project client / engineer / PM, DPR prepared by, worker contractor, material issued to, cash category), payments to a vendor or an expense head |
+| `phase-7-remove-audit-log.sql` | Removes the audit log completely: drops every audit trigger, the Audit right from all roles and the permission list, `tg_audit()`, `write_audit()` and the `audit_log` table (**deletes all audit history**). `create_organization()`, `record_login()` and `seed_default_roles()` re-created without audit writes |
 
 ## Phase 2 rules worth knowing
 
@@ -69,7 +70,7 @@ applied once, in order, as one migration (applied directly to Supabase so far).
 - Reports read existing tables and functions with the user's own rights, so a report
   never shows more than the screens do. The app lists a report only when the role has
   Reports view and view on the module behind it.
-- `audit_log.project_id` is filled by `write_audit()` from the row's `project_id` (or the
+- (Removed in phase 7) `audit_log.project_id` was filled by `write_audit()` from the row's `project_id` (or the
   project's own id). It has no foreign key, so a deleted site's history stays readable.
 - The company logo lives at `org-assets/<org_id>/logo-*.png|jpg|webp` (private, 1 MB).
   Everyone in the org can read it for printing; only Settings Edit can add, change or
@@ -114,7 +115,7 @@ applied once, in order, as one migration (applied directly to Supabase so far).
 - Triggers keep integrity rules RLS can't express: the org code never changes,
   the Admin role can't be edited, users can't change their own role or status,
   and an organisation always keeps one active Admin.
-- `created_by`, `updated_by` and the audit log are written by the database.
+- `created_by` and `updated_by` are written by the database. (There is no audit log since phase 7.)
 
 ## Sign-in model
 
@@ -187,4 +188,20 @@ psql -d dpr360_test6 -v ON_ERROR_STOP=1 \
   -f database/phase-6-masters.sql \
   -f database/tests/phase-6-masters.test.sql
 # last line printed: ALL PHASE 6 TESTS PASSED
+
+createdb dpr360_test7
+psql -d dpr360_test7 -v ON_ERROR_STOP=1 \
+  -f database/tests/supabase-shim.sql \
+  -f database/phase-1-foundation.sql \
+  -f database/phase-2-site-operations.sql \
+  -f database/phase-3-material-purchase.sql \
+  -f database/phase-4-money.sql \
+  -f database/phase-5-reports-rollout.sql \
+  -f database/tests/phase-6-legacy-fixture.sql \
+  -f database/phase-6-masters.sql \
+  -f database/phase-7-remove-audit-log.sql \
+  -f database/tests/phase-6-masters.test.sql \
+  -f database/tests/phase-7-remove-audit-log.test.sql
+# last two lines printed: ALL PHASE 6 TESTS PASSED, ALL PHASE 7 TESTS PASSED
+# (tests for phases 1-5 still reference audit_log; they test those phases as they were)
 ```
