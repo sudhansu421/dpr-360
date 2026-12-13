@@ -29,14 +29,10 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  deleteUnusedImages,
-  getDprPhotoUrls,
-  signDprPhotoUpload,
-} from "@/lib/api/images.functions";
+import { getDprPhotoUrls } from "@/lib/api/images.functions";
 import { useCurrentProject } from "@/lib/current-project";
-import { compressImage } from "@/lib/device";
-import { isCloudinaryRef, uploadSigned } from "@/lib/domain/cloudinary";
+import { isCloudinaryRef } from "@/lib/domain/cloudinary";
+import { addDprPhotos, MAX_PHOTOS, PHOTO_BUCKET, removePhotoFiles } from "@/lib/dpr-photos";
 import { formatDate } from "@/lib/domain/dates";
 import { formatQty } from "@/lib/domain/dpr";
 import { friendlyError } from "@/lib/domain/errors";
@@ -51,9 +47,6 @@ export const Route = createFileRoute("/_authed/dpr/$dprId/")({
     </RequirePerm>
   ),
 });
-
-const PHOTO_BUCKET = "dpr-photos";
-const MAX_PHOTOS = 12;
 
 const HISTORY_LABEL: Record<string, string> = {
   submitted: "Submitted for approval",
@@ -328,18 +321,6 @@ function TextSection({ n, title, text }: { n: number; title: string; text: strin
   );
 }
 
-/** Removes photo files after their rows are gone: Cloudinary ones via the server, older ones from Supabase Storage. */
-async function removePhotoFiles(paths: string[]) {
-  const cloud = paths.filter(isCloudinaryRef);
-  const legacy = paths.filter((p) => !isCloudinaryRef(p));
-  try {
-    if (legacy.length) await supabase.storage.from(PHOTO_BUCKET).remove(legacy);
-    if (cloud.length) await deleteUnusedImages({ data: { refs: cloud } });
-  } catch (err) {
-    console.error(err); // the rows are already gone; a leftover file is harmless
-  }
-}
-
 function Photos({ dpr }: { dpr: DprDetail }) {
   const invalidate = useInvalidateDpr(dpr.id);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -374,31 +355,7 @@ function Photos({ dpr }: { dpr: DprDetail }) {
     const list = [...files].filter((f) => f.type.startsWith("image/")).slice(0, room);
     if (files.length > room) toast.message(`A DPR can have up to ${MAX_PHOTOS} photos.`);
     setUploading(list.length);
-    let failed = 0;
-    let lastError: unknown = null;
-    for (const file of list) {
-      try {
-        const blob = await compressImage(file);
-        const signed = await signDprPhotoUpload({ data: { dprId: dpr.id } });
-        const path = await uploadSigned(signed, blob);
-        const { error: rowErr } = await supabase.from("dpr_photos").insert({
-          project_id: dpr.project_id,
-          dpr_id: dpr.id,
-          storage_path: path,
-          taken_at: new Date(file.lastModified).toISOString(),
-        });
-        if (rowErr) {
-          await removePhotoFiles([path]);
-          throw rowErr;
-        }
-      } catch (err) {
-        failed++;
-        lastError = err;
-        console.error(err);
-      } finally {
-        setUploading((n) => n - 1);
-      }
-    }
+    const { failed, lastError } = await addDprPhotos(dpr, list, () => setUploading((n) => n - 1));
     if (failed)
       toast.error(`${failed} photo${failed === 1 ? "" : "s"} could not be uploaded.`, {
         description: friendlyError(lastError),

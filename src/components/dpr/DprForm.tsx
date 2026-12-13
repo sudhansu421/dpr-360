@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Check, ChevronsUpDown, Copy, Plus, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Camera, Check, ChevronsUpDown, Copy, Plus, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { MasterPicker } from "@/components/masters/MasterPicker";
@@ -39,6 +39,7 @@ import {
   type DprItemForm,
 } from "@/lib/domain/dpr";
 import { friendlyError } from "@/lib/domain/errors";
+import { addDprPhotos, MAX_PHOTOS } from "@/lib/dpr-photos";
 import { useEmployees } from "@/lib/master-data";
 import { siteKeys, useBoq, useToday, type BoqProgressRow } from "@/lib/site-data";
 import { cn } from "@/lib/utils";
@@ -63,6 +64,8 @@ export function DprForm({
   const boq = useBoq(project.id);
   const [form, setForm] = useState<DprFormValues>(initial);
   const [errors, setErrors] = useState<Errors>({});
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [photoStatus, setPhotoStatus] = useState<string | null>(null);
   const employees = useEmployees({ includeInactive: true });
   useEffect(() => {
     if (!defaultPreparerName || !employees.data) return;
@@ -128,7 +131,23 @@ export function DprForm({
         p_dpr: toSavePayload(parsed.data, project.id, dprId),
       });
       if (error) throw error;
-      return data as { id: string; status: string };
+      const result = data as { id: string; status: string };
+      if (photos.length > 0) {
+        let left = photos.length;
+        setPhotoStatus(`Uploading photos (${left} left)…`);
+        const { failed, lastError } = await addDprPhotos(
+          { id: result.id, project_id: project.id },
+          photos,
+          () => setPhotoStatus(`Uploading photos (${--left} left)…`),
+        );
+        setPhotoStatus(null);
+        if (failed)
+          toast.error(
+            `DPR saved, but ${failed} photo${failed === 1 ? "" : "s"} could not be uploaded. Add ${failed === 1 ? "it" : "them"} again on the DPR page.`,
+            { description: friendlyError(lastError) },
+          );
+      }
+      return result;
     },
     onSuccess: async (result) => {
       toast.success(
@@ -365,6 +384,10 @@ export function DprForm({
         </CardContent>
       </Card>
 
+      {!dprId ? (
+        <PhotoPicker files={photos} onChange={setPhotos} disabled={save.isPending} />
+      ) : null}
+
       <div className="flex justify-end gap-2">
         <Button
           type="button"
@@ -378,10 +401,88 @@ export function DprForm({
           Cancel
         </Button>
         <Button type="submit" disabled={save.isPending}>
-          {save.isPending ? "Saving…" : "Save DPR"}
+          {save.isPending ? (photoStatus ?? "Saving…") : "Save DPR"}
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Photos picked on a new DPR; they are uploaded to Cloudinary right after the DPR is saved. */
+function PhotoPicker({
+  files,
+  onChange,
+  disabled,
+}: {
+  files: File[];
+  onChange: (files: File[]) => void;
+  disabled: boolean;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
+
+  const add = (list: FileList | null) => {
+    if (!list?.length) return;
+    const images = [...list].filter((f) => f.type.startsWith("image/"));
+    const room = MAX_PHOTOS - files.length;
+    if (images.length > room) toast.message(`A DPR can have up to ${MAX_PHOTOS} photos.`);
+    onChange([...files, ...images.slice(0, room)]);
+  };
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+        <CardTitle className="text-base">Site photos</CardTitle>
+        <input
+          ref={input}
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={(e) => {
+            add(e.target.files);
+            e.target.value = "";
+          }}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled || files.length >= MAX_PHOTOS}
+          onClick={() => input.current?.click()}
+        >
+          <Camera className="mr-1 size-4" /> Add photos
+        </Button>
+      </CardHeader>
+      <CardContent>
+        {files.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Up to {MAX_PHOTOS} photos. They upload when you save the DPR.
+          </p>
+        ) : (
+          <div className="grid grid-cols-3 gap-3 md:grid-cols-6">
+            {files.map((f, i) => (
+              <figure
+                key={`${f.name}-${f.lastModified}-${i}`}
+                className="relative overflow-hidden rounded-md border bg-muted"
+              >
+                <img src={previews[i]} alt={f.name} className="aspect-[4/3] w-full object-cover" />
+                <button
+                  type="button"
+                  aria-label="Remove photo"
+                  disabled={disabled}
+                  onClick={() => onChange(files.filter((_, j) => j !== i))}
+                  className="absolute right-1 top-1 rounded-full bg-black/60 p-1 text-white"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </figure>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
