@@ -476,7 +476,8 @@ function CashEntryDialog({
       } else {
         const { error: e } = await supabase
           .from("cash_entries")
-          .insert({ ...values, project_id: project.id });
+          // the database replaces category with the head's name on save
+          .insert({ ...values, project_id: project.id, category: headName });
         if (e) throw e;
       }
     },

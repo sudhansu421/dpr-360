@@ -14,7 +14,9 @@ export type Attendance = Tables<"attendance">;
 export type Dpr = Tables<"dprs">;
 export type DprItem = Tables<"dpr_items">;
 export type DprPhoto = Tables<"dpr_photos">;
-export type BoqProgressRow = Database["public"]["Functions"]["boq_progress"]["Returns"][number];
+type BoqProgressRpcRow = Database["public"]["Functions"]["boq_progress"]["Returns"][number];
+/** A BOQ item with its progress; pct_done is null when the item has no quantity. */
+export type BoqProgressRow = Omit<BoqProgressRpcRow, "pct_done"> & { pct_done: number | null };
 
 export const siteKeys = {
   boq: (projectId: string) => ["boq", projectId] as const,
