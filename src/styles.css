@@ -154,3 +154,11 @@
     color: var(--color-foreground);
   }
 }
+
+/* Horizontal menus scroll sideways on small screens without showing a scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
