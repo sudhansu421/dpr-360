@@ -38,20 +38,21 @@ describe("cash book", () => {
     expect(cashTotals(rows)).toEqual({ totalIn: 100000, totalOut: 8000.75 });
   });
 
-  it("validates entries and keeps party payments out", () => {
+  it("validates entries and needs a head from Masters", () => {
     const schema = cashEntrySchema(TODAY);
-    const ok = { ...emptyCashEntry(TODAY), amount: "1,500", category: "Fuel" };
+    const ok = { ...emptyCashEntry(TODAY), amount: "1,500", head_id: PARTY };
     expect(schema.safeParse(ok).success).toBe(true);
     expect(schema.safeParse({ ...ok, amount: "0" }).success).toBe(false);
     expect(schema.safeParse({ ...ok, entry_date: "2026-12-13" }).success).toBe(false);
-    expect(schema.safeParse({ ...ok, category: "Payment to party" }).success).toBe(false);
+    expect(schema.safeParse({ ...ok, head_id: "" }).success).toBe(false);
+    expect(cashRow(ok).head_id).toBe(PARTY);
   });
 
   it("drops the worker from money in", () => {
     const row = cashRow({
       ...emptyCashEntry(TODAY, "in"),
       amount: "₹2,000",
-      category: "Cash from office",
+      head_id: PARTY,
       worker_id: PARTY,
       ref: "  ",
     });
@@ -116,7 +117,9 @@ describe("payments", () => {
     expect(paymentPayload(form, PROJECT)).toEqual({
       project_id: PROJECT,
       party_id: PARTY,
+      head_id: "",
       bill_id: "",
+      cost_code_id: "",
       pay_date: TODAY,
       amount: 12500.5,
       mode: "bank",
@@ -125,6 +128,24 @@ describe("payments", () => {
       post_to_cash: false,
     });
     expect(paymentPayload(form, PROJECT, "x")).toHaveProperty("id", "x");
+  });
+
+  it("pays an expense head instead of a vendor, never both", () => {
+    const form = {
+      ...emptyPayment(TODAY),
+      payee_type: "head" as const,
+      party_id: PARTY,
+      bill_id: PARTY,
+      head_id: PROJECT,
+      amount: "500",
+    };
+    expect(paymentSchema(TODAY).safeParse(form).success).toBe(true);
+    expect(paymentSchema(TODAY).safeParse({ ...form, head_id: "" }).success).toBe(false);
+    expect(paymentPayload(form, PROJECT)).toMatchObject({
+      party_id: "",
+      bill_id: "",
+      head_id: PROJECT,
+    });
   });
 
   it("stops paying more than is due on a bill", () => {

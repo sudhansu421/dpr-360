@@ -294,7 +294,7 @@ function PaymentSection() {
             </TableCell>
             <TableCell>{p.projects?.name}</TableCell>
             <TableCell className="hidden sm:table-cell">
-              {p.parties?.name}
+              {p.parties?.name ?? p.expense_heads?.name}
               <div className="text-xs text-muted-foreground">
                 {[p.bills ? `Bill ${p.bills.bill_no}` : "Advance", PAY_MODE_LABEL[p.mode], p.ref]
                   .filter(Boolean)

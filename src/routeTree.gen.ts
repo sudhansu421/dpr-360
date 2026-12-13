@@ -21,6 +21,7 @@ import { Route as AuthedBoqRouteImport } from './routes/_authed/boq'
 import { Route as AuthedBudgetRouteImport } from './routes/_authed/budget'
 import { Route as AuthedCashRouteImport } from './routes/_authed/cash'
 import { Route as AuthedLabourRouteImport } from './routes/_authed/labour'
+import { Route as AuthedMastersRouteImport } from './routes/_authed/masters'
 import { Route as AuthedMaterialRouteImport } from './routes/_authed/material'
 import { Route as AuthedMyAttendanceRouteImport } from './routes/_authed/my-attendance'
 import { Route as AuthedPaymentsRouteImport } from './routes/_authed/payments'
@@ -95,6 +96,11 @@ const AuthedCashRoute = AuthedCashRouteImport.update({
 const AuthedLabourRoute = AuthedLabourRouteImport.update({
   id: '/labour',
   path: '/labour',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedMastersRoute = AuthedMastersRouteImport.update({
+  id: '/masters',
+  path: '/masters',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedMaterialRoute = AuthedMaterialRouteImport.update({
@@ -190,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/budget': typeof AuthedBudgetRoute
   '/cash': typeof AuthedCashRoute
   '/labour': typeof AuthedLabourRoute
+  '/masters': typeof AuthedMastersRoute
   '/material': typeof AuthedMaterialRoute
   '/my-attendance': typeof AuthedMyAttendanceRoute
   '/payments': typeof AuthedPaymentsRoute
@@ -218,6 +225,7 @@ export interface FileRoutesByTo {
   '/budget': typeof AuthedBudgetRoute
   '/cash': typeof AuthedCashRoute
   '/labour': typeof AuthedLabourRoute
+  '/masters': typeof AuthedMastersRoute
   '/material': typeof AuthedMaterialRoute
   '/my-attendance': typeof AuthedMyAttendanceRoute
   '/payments': typeof AuthedPaymentsRoute
@@ -249,6 +257,7 @@ export interface FileRoutesById {
   '/_authed/budget': typeof AuthedBudgetRoute
   '/_authed/cash': typeof AuthedCashRoute
   '/_authed/labour': typeof AuthedLabourRoute
+  '/_authed/masters': typeof AuthedMastersRoute
   '/_authed/material': typeof AuthedMaterialRoute
   '/_authed/my-attendance': typeof AuthedMyAttendanceRoute
   '/_authed/payments': typeof AuthedPaymentsRoute
@@ -281,6 +290,7 @@ export interface FileRouteTypes {
     | '/budget'
     | '/cash'
     | '/labour'
+    | '/masters'
     | '/material'
     | '/my-attendance'
     | '/payments'
@@ -309,6 +319,7 @@ export interface FileRouteTypes {
     | '/budget'
     | '/cash'
     | '/labour'
+    | '/masters'
     | '/material'
     | '/my-attendance'
     | '/payments'
@@ -339,6 +350,7 @@ export interface FileRouteTypes {
     | '/_authed/budget'
     | '/_authed/cash'
     | '/_authed/labour'
+    | '/_authed/masters'
     | '/_authed/material'
     | '/_authed/my-attendance'
     | '/_authed/payments'
@@ -450,6 +462,13 @@ declare module '@tanstack/react-router' {
       path: '/labour'
       fullPath: '/labour'
       preLoaderRoute: typeof AuthedLabourRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/masters': {
+      id: '/_authed/masters'
+      path: '/masters'
+      fullPath: '/masters'
+      preLoaderRoute: typeof AuthedMastersRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/material': {
@@ -574,6 +593,7 @@ interface AuthedRouteChildren {
   AuthedBudgetRoute: typeof AuthedBudgetRoute
   AuthedCashRoute: typeof AuthedCashRoute
   AuthedLabourRoute: typeof AuthedLabourRoute
+  AuthedMastersRoute: typeof AuthedMastersRoute
   AuthedMaterialRoute: typeof AuthedMaterialRoute
   AuthedMyAttendanceRoute: typeof AuthedMyAttendanceRoute
   AuthedPaymentsRoute: typeof AuthedPaymentsRoute
@@ -600,6 +620,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedBudgetRoute: AuthedBudgetRoute,
   AuthedCashRoute: AuthedCashRoute,
   AuthedLabourRoute: AuthedLabourRoute,
+  AuthedMastersRoute: AuthedMastersRoute,
   AuthedMaterialRoute: AuthedMaterialRoute,
   AuthedMyAttendanceRoute: AuthedMyAttendanceRoute,
   AuthedPaymentsRoute: AuthedPaymentsRoute,

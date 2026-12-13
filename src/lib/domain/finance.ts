@@ -27,29 +27,6 @@ export const PAY_MODE_LABEL: Record<string, string> = Object.fromEntries(
   PAY_MODES.map((m) => [m.value, m.label]),
 );
 
-export const CASH_IN_CATEGORIES = [
-  "Cash from office",
-  "Bank withdrawal",
-  "Client receipt",
-  "Refund",
-  "Other receipt",
-];
-
-export const CASH_OUT_CATEGORIES = [
-  "Labour wages",
-  "Labour advance",
-  "Material purchase",
-  "Transport",
-  "Fuel",
-  "Machinery hire",
-  "Site expenses",
-  "Food & refreshments",
-  "Office & stationery",
-  "Repairs",
-  "Deposit to bank",
-  "Other expense",
-];
-
 /** Category the database uses for cash rows posted from an approved payment. */
 export const PAYMENT_CATEGORY = "Payment to party";
 
@@ -101,23 +78,19 @@ const orNull = (v: string) => (v.trim() === "" ? null : v.trim());
 // ---------------------------------------------------------------------------
 
 export function cashEntrySchema(today: string) {
-  return z
-    .object({
-      entry_date: date(today, "The date"),
-      kind: z.enum(["in", "out"]),
-      amount: money("Enter an amount above 0", { positive: true }),
-      mode: z.enum(["cash", "bank", "upi", "cheque"]),
-      category: z.string().trim().min(2, "Pick a category").max(60, "Too long"),
-      ref: optionalText(60),
-      narration: optionalText(500),
-      cost_code_id: z.string(),
-      worker_id: z.string(),
-      party_id: z.string(),
-    })
-    .refine((f) => f.category !== PAYMENT_CATEGORY, {
-      path: ["category"],
-      message: "Record party payments under Bills & Payments.",
-    });
+  return z.object({
+    entry_date: date(today, "The date"),
+    kind: z.enum(["in", "out"]),
+    amount: money("Enter an amount above 0", { positive: true }),
+    mode: z.enum(["cash", "bank", "upi", "cheque"]),
+    /** Expense or income head from Masters. */
+    head_id: z.string().uuid("Pick a head"),
+    ref: optionalText(60),
+    narration: optionalText(500),
+    cost_code_id: z.string(),
+    worker_id: z.string(),
+    party_id: z.string(),
+  });
 }
 export type CashEntryForm = z.input<ReturnType<typeof cashEntrySchema>>;
 
@@ -127,7 +100,7 @@ export function emptyCashEntry(today: string, kind: "in" | "out" = "out"): CashE
     kind,
     amount: "",
     mode: "cash",
-    category: "",
+    head_id: "",
     ref: "",
     narration: "",
     cost_code_id: "",
@@ -142,7 +115,7 @@ export function cashRow(form: CashEntryForm) {
     kind: form.kind,
     amount: amountOf(form.amount),
     mode: form.mode,
-    category: form.category.trim(),
+    head_id: form.head_id,
     ref: orNull(form.ref),
     narration: orNull(form.narration),
     cost_code_id: form.cost_code_id || null,
@@ -291,23 +264,41 @@ export function billStatus(b: BillLike, payments: PaymentLike[], today: string) 
 // Payments
 // ---------------------------------------------------------------------------
 
+export type PayeeType = "vendor" | "head";
+
+/** A payment goes to a vendor (optionally against a bill) or to an expense head, both from Masters. */
 export function paymentSchema(today: string) {
-  return z.object({
-    party_id: z.string().uuid("Pick a party"),
-    bill_id: z.string(),
-    pay_date: date(today, "The payment date"),
-    amount: money("Enter an amount above 0", { positive: true }),
-    mode: z.enum(["cash", "bank", "upi", "cheque"]),
-    ref: optionalText(60),
-    remarks: optionalText(500),
-    post_to_cash: z.boolean(),
-  });
+  return z
+    .object({
+      payee_type: z.enum(["vendor", "head"]),
+      party_id: z.string(),
+      head_id: z.string(),
+      cost_code_id: z.string(),
+      bill_id: z.string(),
+      pay_date: date(today, "The payment date"),
+      amount: money("Enter an amount above 0", { positive: true }),
+      mode: z.enum(["cash", "bank", "upi", "cheque"]),
+      ref: optionalText(60),
+      remarks: optionalText(500),
+      post_to_cash: z.boolean(),
+    })
+    .refine((f) => f.payee_type !== "vendor" || z.string().uuid().safeParse(f.party_id).success, {
+      path: ["party_id"],
+      message: "Pick a vendor",
+    })
+    .refine((f) => f.payee_type !== "head" || z.string().uuid().safeParse(f.head_id).success, {
+      path: ["head_id"],
+      message: "Pick an expense head",
+    });
 }
 export type PaymentForm = z.input<ReturnType<typeof paymentSchema>>;
 
 export function emptyPayment(today: string): PaymentForm {
   return {
+    payee_type: "vendor",
     party_id: "",
+    head_id: "",
+    cost_code_id: "",
     bill_id: "",
     pay_date: today,
     amount: "",
@@ -330,8 +321,10 @@ export function paymentPayload(form: PaymentForm, projectId: string, id?: string
   return {
     ...(id ? { id } : {}),
     project_id: projectId,
-    party_id: form.party_id,
-    bill_id: form.bill_id,
+    party_id: form.payee_type === "vendor" ? form.party_id : "",
+    head_id: form.payee_type === "head" ? form.head_id : "",
+    bill_id: form.payee_type === "vendor" ? form.bill_id : "",
+    cost_code_id: form.payee_type === "head" ? form.cost_code_id : "",
     pay_date: form.pay_date,
     amount: amountOf(form.amount),
     mode: form.mode,

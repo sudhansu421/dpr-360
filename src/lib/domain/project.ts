@@ -14,6 +14,12 @@ const optionalText = (max: number) =>
     .max(max)
     .transform((v) => (v === "" ? null : v));
 
+/** An id picked from a master list; blank means none. */
+const optionalId = z
+  .string()
+  .refine((v) => v === "" || /^[0-9a-f-]{36}$/i.test(v), "Pick from the list.")
+  .transform((v) => (v === "" ? null : v));
+
 const optionalDate = z
   .string()
   .trim()
@@ -26,7 +32,7 @@ export const projectFormSchema = z
     name: z.string().trim().min(2, "Enter the project name.").max(160),
     code: optionalText(30),
     location: optionalText(300),
-    client: optionalText(160),
+    customer_id: optionalId,
     start_date: optionalDate,
     end_date: optionalDate,
     contract_value: z
@@ -42,8 +48,8 @@ export const projectFormSchema = z
         return Math.round(n * 100) / 100;
       }),
     status: z.enum(["ongoing", "on_hold", "completed"]),
-    engineer_name: optionalText(120),
-    pm_name: optionalText(120),
+    engineer_id: optionalId,
+    pm_id: optionalId,
   })
   .refine((p) => !p.start_date || !p.end_date || p.end_date >= p.start_date, {
     message: "Target completion can't be before the start date.",
@@ -57,13 +63,13 @@ export const emptyProjectForm: ProjectFormValues = {
   name: "",
   code: "",
   location: "",
-  client: "",
+  customer_id: "",
   start_date: "",
   end_date: "",
   contract_value: "",
   status: "ongoing",
-  engineer_name: "",
-  pm_name: "",
+  engineer_id: "",
+  pm_id: "",
 };
 
 /** Formats rupees the Indian way, e.g. ₹1,25,00,000. */

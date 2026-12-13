@@ -108,7 +108,7 @@ export function usePayments(projectId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("payments")
-        .select("*, parties(name), bills(bill_no)")
+        .select("*, parties(name), expense_heads(name), cost_codes(code, name), bills(bill_no)")
         .eq("project_id", projectId!)
         .order("pay_date", { ascending: false })
         .order("no", { ascending: false });
@@ -190,7 +190,7 @@ export function usePendingPayments(enabled: boolean) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("payments")
-        .select("*, projects(name), parties(name), bills(bill_no)")
+        .select("*, projects(name), parties(name), expense_heads(name), bills(bill_no)")
         .eq("status", "pending")
         .order("pay_date");
       if (error) throw error;

@@ -45,15 +45,15 @@ import {
 import { matKeys, useParties, type Party } from "@/lib/material-data";
 import { useSession } from "@/lib/session";
 
-/** Supplier and contractor master. Purchase calls them suppliers; Bills & Payments, parties. */
-export function SuppliersTab({ noun = "supplier" }: { noun?: "supplier" | "party" }) {
-  const plural = noun === "party" ? "parties" : "suppliers";
+/** Vendor master: suppliers and labour contractors. */
+export function SuppliersTab({ noun = "vendor" }: { noun?: "vendor" | "supplier" | "party" }) {
+  const plural = noun === "party" ? "parties" : `${noun}s`;
   const { can } = useSession();
   const parties = useParties({ includeInactive: true });
   const [editing, setEditing] = useState<Party | "new" | null>(null);
   const [search, setSearch] = useState("");
-  const canAdd = can("purchase", "c") || can("payments", "c");
-  const canEdit = can("purchase", "e") || can("payments", "e");
+  const canAdd = can("masters", "c");
+  const canEdit = can("masters", "e");
   const q = search.trim().toLowerCase();
   const list = (parties.data ?? []).filter(
     (p) =>
@@ -156,12 +156,12 @@ export function SuppliersTab({ noun = "supplier" }: { noun?: "supplier" | "party
 
 export function PartyDialog({
   party,
-  noun = "supplier",
+  noun = "vendor",
   onClose,
   onCreated,
 }: {
   party: Party | null;
-  noun?: "supplier" | "party";
+  noun?: "vendor" | "supplier" | "party";
   onClose: () => void;
   onCreated?: (id: string) => void;
 }) {
@@ -208,7 +208,7 @@ export function PartyDialog({
     },
     onSuccess: async (id) => {
       toast.success(
-        party ? `${party.name} updated.` : `${noun === "party" ? "Party" : "Supplier"} added.`,
+        party ? `${party.name} updated.` : `${noun[0]!.toUpperCase()}${noun.slice(1)} added.`,
       );
       await queryClient.invalidateQueries({ queryKey: matKeys.parties });
       if (!party) onCreated?.(id);

@@ -64,7 +64,7 @@ interface NavItem {
     | "/payments"
     | "/material"
     | "/purchase"
-    | "/projects"
+    | "/masters"
     | "/users"
     | "/settings"
     | "/reports"
@@ -88,7 +88,7 @@ const NAV: NavItem[] = [
   { to: "/cash", label: "Cash Book", icon: Wallet, module: "cash" },
   { to: "/payments", label: "Bills & Payments", icon: Receipt, module: "payments" },
   { to: "/reports", label: "Reports", icon: BookOpen, module: "reports" },
-  { to: "/projects", label: "Projects / Sites", icon: Building2, module: "projects" },
+  { to: "/masters", label: "Masters", icon: Building2, module: "masters" },
   { to: "/users", label: "Users & Access", icon: Users, module: "users" },
   { to: "/settings", label: "Settings", icon: Settings, module: "settings" },
   { to: "/audit", label: "Audit Log", icon: History, module: "audit" },
@@ -111,7 +111,9 @@ function Nav({ onNavigate }: { onNavigate?: () => void }) {
       {NAV.filter((n) =>
         n.to === "/approvals"
           ? can("dpr", "a") || can("material", "a") || can("purchase", "a") || can("payments", "a")
-          : can(n.module, n.action ?? "v"),
+          : n.to === "/masters"
+            ? can("masters", "v") || can("projects", "v")
+            : can(n.module, n.action ?? "v"),
       ).map((n) => {
         const active = n.to === "/" ? pathname === "/" : pathname.startsWith(n.to);
         return (

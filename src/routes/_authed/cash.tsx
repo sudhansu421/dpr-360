@@ -62,8 +62,6 @@ import { downloadCsv } from "@/lib/device";
 import { formatDate, monthBounds, monthLabel, monthOf, shiftMonth } from "@/lib/domain/dates";
 import { friendlyError } from "@/lib/domain/errors";
 import {
-  CASH_IN_CATEGORIES,
-  CASH_OUT_CATEGORIES,
   cashEntrySchema,
   cashRow,
   cashTotals,
@@ -81,6 +79,8 @@ import {
   type CashEntryRow,
 } from "@/lib/finance-data";
 import { useParties } from "@/lib/material-data";
+import { headKindFor } from "@/lib/domain/masters";
+import { masterOptions, useExpenseHeads } from "@/lib/master-data";
 import { useMe, useSession } from "@/lib/session";
 import { useBoq, useToday, useWorkers } from "@/lib/site-data";
 
@@ -433,7 +433,7 @@ function CashEntryDialog({
   const today = useToday();
   const queryClient = useQueryClient();
   const workers = useWorkers(project.id, { includeInactive: Boolean(entry?.worker_id) });
-  const parties = useParties();
+  const parties = useParties({ includeInactive: true });
   const boq = useBoq(project.id);
   const [form, setForm] = useState<CashEntryForm>(() =>
     entry
@@ -442,7 +442,7 @@ function CashEntryDialog({
           kind,
           amount: String(entry.amount),
           mode: entry.mode as CashEntryForm["mode"],
-          category: entry.category,
+          head_id: entry.head_id ?? "",
           ref: entry.ref ?? "",
           narration: entry.narration ?? "",
           cost_code_id: entry.cost_code_id ?? "",
@@ -455,12 +455,14 @@ function CashEntryDialog({
   const set = <K extends keyof CashEntryForm>(k: K, v: CashEntryForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
 
-  const categories = form.kind === "in" ? CASH_IN_CATEGORIES : CASH_OUT_CATEGORIES;
-  const categoryOptions =
-    categories.includes(form.category) || !form.category
-      ? categories
-      : [form.category, ...categories];
-  const forLabour = form.kind === "out" && /labour/i.test(form.category);
+  const heads = useExpenseHeads({ includeInactive: true });
+  const headKind = headKindFor(form.kind);
+  const headOptions = masterOptions(
+    (heads.data ?? []).filter((h) => h.kind === headKind),
+    form.head_id,
+  );
+  const headName = heads.data?.find((h) => h.id === form.head_id)?.name ?? "";
+  const forLabour = form.kind === "out" && /labour/i.test(headName);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -532,19 +534,17 @@ function CashEntryDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Category *</Label>
-              <Select value={form.category} onValueChange={(v) => set("category", v)}>
-                <SelectTrigger aria-label="Category">
-                  <SelectValue placeholder="Pick a category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categoryOptions.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor="ce-head">
+                {form.kind === "in" ? "Income head *" : "Expense head *"}
+              </Label>
+              <SearchPicker
+                id="ce-head"
+                options={headOptions}
+                value={form.head_id}
+                placeholder="Pick a head"
+                empty="Not in Masters. Add the head under Masters, Expense heads."
+                onChange={(id) => set("head_id", id)}
+              />
             </div>
             <div className="space-y-1.5">
               <Label>Mode</Label>
@@ -598,7 +598,7 @@ function CashEntryDialog({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Paid to (party)</Label>
+                <Label>Paid to (vendor)</Label>
                 <Select
                   value={form.party_id || NONE}
                   onValueChange={(v) => set("party_id", v === NONE ? "" : v)}
@@ -607,10 +607,10 @@ function CashEntryDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE}>Not a listed party</SelectItem>
-                    {(parties.data ?? []).map((p) => (
+                    <SelectItem value={NONE}>No vendor</SelectItem>
+                    {masterOptions(parties.data, form.party_id).map((p) => (
                       <SelectItem key={p.id} value={p.id}>
-                        {p.name}
+                        {p.label}
                       </SelectItem>
                     ))}
                   </SelectContent>

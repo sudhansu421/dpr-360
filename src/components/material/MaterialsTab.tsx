@@ -45,8 +45,8 @@ export function MaterialsTab() {
   const materials = useMaterials({ includeInactive: true });
   const [editing, setEditing] = useState<Material | "new" | null>(null);
   const [search, setSearch] = useState("");
-  const canAdd = can("material", "c") || can("purchase", "c");
-  const canEdit = can("material", "e") || can("purchase", "e");
+  const canAdd = can("masters", "c");
+  const canEdit = can("masters", "e");
   const q = search.trim().toLowerCase();
   const list = (materials.data ?? []).filter(
     (m) => !q || m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q),

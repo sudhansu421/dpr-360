@@ -24,7 +24,7 @@ function toForm(d: DprDetail): DprFormValues {
     weather: (WEATHER as readonly string[]).includes(d.weather)
       ? (d.weather as DprFormValues["weather"])
       : "Sunny",
-    prepared_by: d.prepared_by ?? "",
+    prepared_by_id: d.prepared_by_id ?? "",
     hindrance: d.hindrance ?? "",
     plan_tomorrow: d.plan_tomorrow ?? "",
     safety: d.safety ?? "",

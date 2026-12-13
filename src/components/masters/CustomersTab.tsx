@@ -1,0 +1,259 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Pencil, Plus } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "@/integrations/supabase/client";
+import { friendlyError } from "@/lib/domain/errors";
+import {
+  customerRow,
+  customerSchema,
+  emptyCustomer,
+  type CustomerForm,
+} from "@/lib/domain/masters";
+import { masterKeys, useCustomers, type Customer } from "@/lib/master-data";
+import { PROJECTS_QUERY_KEY } from "@/lib/current-project";
+import { useSession } from "@/lib/session";
+
+/** Clients the organisation builds for. Each project picks its client from here. */
+export function CustomersTab() {
+  const { can } = useSession();
+  const customers = useCustomers({ includeInactive: true });
+  const [editing, setEditing] = useState<Customer | "new" | null>(null);
+  const [search, setSearch] = useState("");
+  const q = search.trim().toLowerCase();
+  const list = (customers.data ?? []).filter(
+    (c) =>
+      !q ||
+      c.name.toLowerCase().includes(q) ||
+      (c.gstin ?? "").toLowerCase().includes(q) ||
+      (c.phone ?? "").includes(q),
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Input
+          className="max-w-xs"
+          placeholder="Search name, GSTIN or phone"
+          aria-label="Search customers"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <div className="flex-1" />
+        {can("masters", "c") ? (
+          <Button onClick={() => setEditing("new")}>
+            <Plus className="mr-1 size-4" /> Add customer
+          </Button>
+        ) : null}
+      </div>
+      <Card className="overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead className="hidden md:table-cell">GSTIN</TableHead>
+              <TableHead>Contact</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="w-12" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {list.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
+                  {customers.isPending
+                    ? "Loading…"
+                    : q
+                      ? "No customer matches."
+                      : "No customers yet. Add the clients you build for."}
+                </TableCell>
+              </TableRow>
+            ) : (
+              list.map((c) => (
+                <TableRow key={c.id} className={c.is_active ? "" : "opacity-60"}>
+                  <TableCell>
+                    <div className="font-medium">{c.name}</div>
+                    {c.address ? (
+                      <div className="max-w-[18rem] truncate text-xs text-muted-foreground">
+                        {c.address}
+                      </div>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className="hidden font-mono text-xs md:table-cell">
+                    {c.gstin ?? "—"}
+                  </TableCell>
+                  <TableCell>
+                    <div>{c.contact ?? ""}</div>
+                    <div className="text-xs text-muted-foreground">{c.phone ?? ""}</div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={c.is_active ? "default" : "secondary"}>
+                      {c.is_active ? "Active" : "Inactive"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {can("masters", "e") ? (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Edit ${c.name}`}
+                        onClick={() => setEditing(c)}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                    ) : null}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </Card>
+      {editing ? (
+        <CustomerDialog
+          customer={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function CustomerDialog({ customer, onClose }: { customer: Customer | null; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState<CustomerForm>(
+    customer
+      ? {
+          name: customer.name,
+          contact: customer.contact ?? "",
+          phone: customer.phone ?? "",
+          email: customer.email ?? "",
+          gstin: customer.gstin ?? "",
+          pan: customer.pan ?? "",
+          address: customer.address ?? "",
+        }
+      : emptyCustomer,
+  );
+  const [active, setActive] = useState(customer?.is_active ?? true);
+  const [error, setError] = useState<string | null>(null);
+  const set = <K extends keyof CustomerForm>(k: K, v: CustomerForm[K]) =>
+    setForm((f) => ({ ...f, [k]: v }));
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const parsed = customerSchema.safeParse(form);
+      if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Check the form.");
+      const values = customerRow(parsed.data);
+      if (customer) {
+        const { error: e } = await supabase
+          .from("customers")
+          .update({ ...values, is_active: active })
+          .eq("id", customer.id);
+        if (e) throw e;
+        return;
+      }
+      const { error: e } = await supabase.from("customers").insert(values);
+      if (e) throw e;
+    },
+    onSuccess: async () => {
+      toast.success(customer ? `${customer.name} updated.` : "Customer added.");
+      await queryClient.invalidateQueries({ queryKey: masterKeys.customers });
+      await queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY });
+      onClose();
+    },
+    onError: (err) => setError(friendlyError(err)),
+  });
+
+  const text = (
+    key: keyof CustomerForm,
+    label: string,
+    props: React.ComponentProps<typeof Input> = {},
+  ) => (
+    <div className="space-y-1.5">
+      <Label htmlFor={`cu-${key}`}>{label}</Label>
+      <Input
+        id={`cu-${key}`}
+        value={form[key]}
+        onChange={(e) => set(key, e.target.value)}
+        {...props}
+      />
+    </div>
+  );
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{customer ? `Edit ${customer.name}` : "Add customer"}</DialogTitle>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError(null);
+            save.mutate();
+          }}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              {text("name", "Name *", { autoFocus: !customer, maxLength: 160 })}
+            </div>
+            {text("contact", "Contact person", { maxLength: 120 })}
+            {text("phone", "Phone", { inputMode: "tel" })}
+            {text("email", "Email", { type: "email" })}
+            {text("gstin", "GSTIN", { maxLength: 20, className: "uppercase" })}
+            {text("pan", "PAN", { maxLength: 12, className: "uppercase" })}
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="cu-address">Address</Label>
+              <Textarea
+                id="cu-address"
+                rows={2}
+                maxLength={400}
+                value={form.address}
+                onChange={(e) => set("address", e.target.value)}
+              />
+            </div>
+            {customer ? (
+              <div className="flex items-center gap-2">
+                <Switch id="cu-active" checked={active} onCheckedChange={setActive} />
+                <Label htmlFor="cu-active">Active</Label>
+              </div>
+            ) : null}
+          </div>
+          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending ? "Saving…" : "Save"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

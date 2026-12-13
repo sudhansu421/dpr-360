@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { SearchPicker } from "@/components/app/SearchPicker";
-import { PartyDialog } from "@/components/purchase/SuppliersTab";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -64,7 +63,6 @@ export function PoForm({
   const parties = useParties();
   const mrs = useMrs(project.id);
   const boq = useBoq(project.id);
-  const [addingParty, setAddingParty] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -161,27 +159,18 @@ export function PoForm({
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-1.5 sm:col-span-2">
-            <Label>Supplier *</Label>
+            <Label>Vendor *</Label>
             <div className="flex gap-2">
               <SearchPicker
                 options={(parties.data ?? [])
                   .filter((p) => p.kind !== "contractor" || p.id === form.party_id)
                   .map((p) => ({ id: p.id, label: p.name, keywords: p.gstin ?? "" }))}
                 value={form.party_id}
-                placeholder="Pick a supplier"
-                empty="No supplier found."
+                placeholder="Pick a vendor from Masters"
+                empty="Not in Masters. Ask someone with Masters access to add the vendor."
                 invalid={Boolean(fieldError("party_id"))}
                 onChange={(id) => set("party_id", id)}
               />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label="Add supplier"
-                onClick={() => setAddingParty(true)}
-              >
-                <Plus className="size-4" />
-              </Button>
             </div>
             {fieldError("party_id") ? (
               <p className="text-xs text-destructive">{fieldError("party_id")}</p>
@@ -402,13 +391,6 @@ export function PoForm({
           {save.isPending ? "Saving…" : "Save PO"}
         </Button>
       </div>
-      {addingParty ? (
-        <PartyDialog
-          party={null}
-          onClose={() => setAddingParty(false)}
-          onCreated={(id) => set("party_id", id)}
-        />
-      ) : null}
     </form>
   );
 }

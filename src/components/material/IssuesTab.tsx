@@ -32,7 +32,8 @@ import { formatDate, monthBounds, monthLabel, monthOf, shiftMonth } from "@/lib/
 import { formatQty } from "@/lib/domain/dpr";
 import { friendlyError } from "@/lib/domain/errors";
 import { issueProblem } from "@/lib/domain/purchase";
-import { invalidateMaterial, useIssues, useStock } from "@/lib/material-data";
+import { invalidateMaterial, useIssues, useParties, useStock } from "@/lib/material-data";
+import { useEmployees } from "@/lib/master-data";
 import { useSession } from "@/lib/session";
 import { useBoq, useToday } from "@/lib/site-data";
 
@@ -176,6 +177,20 @@ function IssueDialog({ project, onClose }: { project: Project; onClose: () => vo
   const queryClient = useQueryClient();
   const stock = useStock(project.id);
   const boq = useBoq(project.id);
+  const employees = useEmployees();
+  const parties = useParties();
+  /** Employees and contractor vendors, as "e:<id>" / "p:<id>". */
+  const issuedToOptions = [
+    ...(employees.data ?? []).map((e) => ({
+      id: `e:${e.id}`,
+      label: e.name,
+      hint: e.designation ?? "Employee",
+      keywords: "employee",
+    })),
+    ...(parties.data ?? [])
+      .filter((p) => p.kind !== "supplier")
+      .map((p) => ({ id: `p:${p.id}`, label: p.name, hint: "Contractor", keywords: "contractor" })),
+  ];
   const [form, setForm] = useState({
     txn_date: today,
     material_id: "",
@@ -205,7 +220,8 @@ function IssueDialog({ project, onClose }: { project: Project; onClose: () => vo
         qty: parseAmount(form.qty) ?? 0,
         cost_code_id: form.cost_code_id || null,
         used_for: form.used_for.trim() || null,
-        issued_to: form.issued_to.trim() || null,
+        issued_to_employee_id: form.issued_to.startsWith("e:") ? form.issued_to.slice(2) : null,
+        issued_to_party_id: form.issued_to.startsWith("p:") ? form.issued_to.slice(2) : null,
         remarks: form.remarks.trim() || null,
       });
       if (e) throw e;
@@ -299,12 +315,13 @@ function IssueDialog({ project, onClose }: { project: Project; onClose: () => vo
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="is-to">Issued to</Label>
-              <Input
+              <SearchPicker
                 id="is-to"
-                maxLength={120}
-                placeholder="Contractor or foreman"
+                options={issuedToOptions}
                 value={form.issued_to}
-                onChange={(e) => set("issued_to", e.target.value)}
+                placeholder="Employee or contractor"
+                empty="Not in Masters. Add the employee or contractor there first."
+                onChange={(id) => set("issued_to", id)}
               />
             </div>
           </div>

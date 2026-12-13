@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 
@@ -6,7 +6,6 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { ProjectRequired } from "@/components/app/ProjectRequired";
 import { RequirePerm } from "@/components/app/RequirePerm";
 import { PoStateBadge } from "@/components/app/StatusBadge";
-import { SuppliersTab } from "@/components/purchase/SuppliersTab";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -18,7 +17,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Project } from "@/lib/current-project";
 import { formatDate } from "@/lib/domain/dates";
 import { formatInr } from "@/lib/domain/project";
@@ -26,12 +24,8 @@ import type { PoState } from "@/lib/domain/purchase";
 import { usePos } from "@/lib/material-data";
 import { useSession } from "@/lib/session";
 
-type Tab = "orders" | "suppliers";
-
 export const Route = createFileRoute("/_authed/purchase/")({
   head: () => ({ meta: [{ title: "Purchase · DPR 360" }] }),
-  validateSearch: (search: Record<string, unknown>): { tab?: Tab } =>
-    search["tab"] === "suppliers" ? { tab: "suppliers" } : {},
   component: () => (
     <RequirePerm module="purchase">
       <ProjectRequired>{(project) => <PurchasePage project={project} />}</ProjectRequired>
@@ -40,8 +34,6 @@ export const Route = createFileRoute("/_authed/purchase/")({
 });
 
 function PurchasePage({ project }: { project: Project }) {
-  const { tab = "orders" } = Route.useSearch();
-  const navigate = useNavigate({ from: "/purchase/" });
   const { can } = useSession();
   return (
     <>
@@ -58,23 +50,7 @@ function PurchasePage({ project }: { project: Project }) {
           ) : null
         }
       />
-      <Tabs
-        value={tab}
-        onValueChange={(v) =>
-          void navigate({ search: v === "suppliers" ? { tab: "suppliers" } : {}, replace: true })
-        }
-      >
-        <TabsList>
-          <TabsTrigger value="orders">Orders</TabsTrigger>
-          <TabsTrigger value="suppliers">Suppliers</TabsTrigger>
-        </TabsList>
-        <TabsContent value="orders" className="mt-4">
-          <OrdersTab project={project} />
-        </TabsContent>
-        <TabsContent value="suppliers" className="mt-4">
-          <SuppliersTab />
-        </TabsContent>
-      </Tabs>
+      <OrdersTab project={project} />
     </>
   );
 }
