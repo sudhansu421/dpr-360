@@ -6,18 +6,16 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
+import { deleteUnusedImages, signLogoUpload } from "@/lib/api/images.functions";
+import { isCloudinaryRef, uploadSigned } from "@/lib/domain/cloudinary";
 import { friendlyError } from "@/lib/domain/errors";
 import { ORG_ASSETS_BUCKET, useOrgLogoUrl } from "@/lib/org-logo";
 import { useMe, useSession } from "@/lib/session";
 
-const TYPES: Record<string, string> = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-};
+const TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const MAX_BYTES = 1024 * 1024;
 
-/** Company logo printed on DPRs, POs and reports. Stored in the org's private folder. */
+/** Company logo printed on DPRs, POs and reports. Stored in the org's private Cloudinary folder. */
 export function LogoCard() {
   const me = useMe();
   const { can, refreshMe } = useSession();
@@ -33,22 +31,30 @@ export function LogoCard() {
       .update({ logo_path: path })
       .eq("org_id", me.org.id);
     if (error) throw error;
-    if (oldPath) await supabase.storage.from(ORG_ASSETS_BUCKET).remove([oldPath]);
+    if (oldPath) {
+      try {
+        if (isCloudinaryRef(oldPath)) await deleteUnusedImages({ data: { refs: [oldPath] } });
+        else await supabase.storage.from(ORG_ASSETS_BUCKET).remove([oldPath]);
+      } catch (err) {
+        console.error(err); // the new logo is saved; a leftover old file is harmless
+      }
+    }
     await queryClient.invalidateQueries({ queryKey: ["org-logo"] });
     await refreshMe();
   };
 
   const upload = useMutation({
     mutationFn: async (file: File) => {
-      const ext = TYPES[file.type];
-      if (!ext) throw new Error("Use a PNG, JPG or WebP image.");
+      if (!TYPES.has(file.type)) throw new Error("Use a PNG, JPG or WebP image.");
       if (file.size > MAX_BYTES) throw new Error("The logo must be under 1 MB.");
-      const path = `${me.org.id}/logo-${Date.now()}.${ext}`;
-      const { error } = await supabase.storage
-        .from(ORG_ASSETS_BUCKET)
-        .upload(path, file, { contentType: file.type, upsert: false });
-      if (error) throw error;
-      await setPath(path);
+      const signed = await signLogoUpload();
+      const path = await uploadSigned(signed, file);
+      try {
+        await setPath(path);
+      } catch (err) {
+        await deleteUnusedImages({ data: { refs: [path] } }).catch(() => undefined);
+        throw err;
+      }
     },
     onSuccess: () => toast.success("Logo saved. It now prints on DPRs, POs and reports."),
     onError: (err) => toast.error(friendlyError(err)),

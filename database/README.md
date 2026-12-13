@@ -13,6 +13,7 @@ applied once, in order, as one migration (applied directly to Supabase so far).
 | `phase-5-reports-rollout.sql` | Site tag on every audit log row (`audit_log.project_id`, back-filled), private `org-assets` bucket for the company logo, `site_rollout_status()` |
 | `phase-6-masters.sql` | Masters: customers, employees, expense / income heads (17 defaults per org), a `masters` permission, id links replacing typed names (project client / engineer / PM, DPR prepared by, worker contractor, material issued to, cash category), payments to a vendor or an expense head |
 | `phase-7-remove-audit-log.sql` | Removes the audit log completely: drops every audit trigger, the Audit right from all roles and the permission list, `tg_audit()`, `write_audit()` and the `audit_log` table (**deletes all audit history**). `create_organization()`, `record_login()` and `seed_default_roles()` re-created without audit writes |
+| `phase-8-cloudinary-images.sql` | New DPR photos and company logos go to Cloudinary and are stored as `cloudinary:<public_id>`. Widens `dpr_photos.photo_path_matches` and `org_settings.logo_path_in_org_folder` so a Cloudinary ref must sit in `nirvanta/<org_id>/dpr/<project_id>/<dpr_id>/` or `nirvanta/<org_id>/logo/`. Older Supabase Storage paths still pass |
 
 ## Phase 2 rules worth knowing
 
@@ -204,4 +205,19 @@ psql -d dpr360_test7 -v ON_ERROR_STOP=1 \
   -f database/tests/phase-7-remove-audit-log.test.sql
 # last two lines printed: ALL PHASE 6 TESTS PASSED, ALL PHASE 7 TESTS PASSED
 # (tests for phases 1-5 still reference audit_log; they test those phases as they were)
+
+createdb dpr360_test8
+psql -d dpr360_test8 -v ON_ERROR_STOP=1 \
+  -f database/tests/supabase-shim.sql \
+  -f database/phase-1-foundation.sql \
+  -f database/phase-2-site-operations.sql \
+  -f database/phase-3-material-purchase.sql \
+  -f database/phase-4-money.sql \
+  -f database/phase-5-reports-rollout.sql \
+  -f database/tests/phase-6-legacy-fixture.sql \
+  -f database/phase-6-masters.sql \
+  -f database/phase-7-remove-audit-log.sql \
+  -f database/phase-8-cloudinary-images.sql \
+  -f database/tests/phase-8-cloudinary-images.test.sql
+# last line printed: ALL PHASE 8 TESTS PASSED
 ```
