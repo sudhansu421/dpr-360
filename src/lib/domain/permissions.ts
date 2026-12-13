@@ -65,14 +65,18 @@ export function isValidPermissions(value: unknown): value is Permissions {
   return true;
 }
 
-/** Same rules as public.has_perm(). The locked Admin role can do everything. */
+/**
+ * Same rules as public.has_perm(). The locked Admin role can do every action
+ * (View, Create, Edit, Delete, Approve) on every module, including modules
+ * added later, without anything stored in its permissions.
+ */
 export function can(
   role: RoleLike | null | undefined,
   module: ModuleKey,
   action: Action = "v",
 ): boolean {
   if (!role) return false;
-  if (role.is_locked) return MODULES[module].actions.includes(action);
+  if (role.is_locked) return isModuleKey(module) && action in ACTIONS;
   if (!isValidPermissions(role.permissions)) return false;
   return (role.permissions[module] ?? "").includes(action);
 }

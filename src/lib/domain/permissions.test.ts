@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { can, isValidPermissions, togglePermission } from "./permissions";
+import { ACTION_KEYS, MODULE_KEYS, can, isValidPermissions, togglePermission } from "./permissions";
 
 const engineer = { is_locked: false, permissions: { dashboard: "v", dpr: "vce", labour: "vce" } };
 const admin = { is_locked: true, permissions: {} };
@@ -11,10 +11,10 @@ describe("can", () => {
     expect(can(engineer, "dpr", "a")).toBe(false);
     expect(can(engineer, "projects", "v")).toBe(false);
   });
-  it("lets the Admin do every action a module supports, and nothing else", () => {
-    expect(can(admin, "settings", "e")).toBe(true);
-    expect(can(admin, "settings", "d")).toBe(false);
-    expect(can(admin, "reports", "c")).toBe(false);
+  it("lets the Admin do all five actions on every module", () => {
+    for (const m of MODULE_KEYS) {
+      for (const a of ACTION_KEYS) expect(can(admin, m, a)).toBe(true);
+    }
   });
   it("denies everything for a missing or malformed role", () => {
     expect(can(null, "dashboard")).toBe(false);
