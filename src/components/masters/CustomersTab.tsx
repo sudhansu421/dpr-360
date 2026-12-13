@@ -142,7 +142,15 @@ export function CustomersTab() {
   );
 }
 
-function CustomerDialog({ customer, onClose }: { customer: Customer | null; onClose: () => void }) {
+export function CustomerDialog({
+  customer,
+  onClose,
+  onCreated,
+}: {
+  customer: Customer | null;
+  onClose: () => void;
+  onCreated?: (id: string) => void;
+}) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<CustomerForm>(
     customer
@@ -173,15 +181,21 @@ function CustomerDialog({ customer, onClose }: { customer: Customer | null; onCl
           .update({ ...values, is_active: active })
           .eq("id", customer.id);
         if (e) throw e;
-        return;
+        return customer.id;
       }
-      const { error: e } = await supabase.from("customers").insert(values);
+      const { data, error: e } = await supabase
+        .from("customers")
+        .insert(values)
+        .select("id")
+        .single();
       if (e) throw e;
+      return data.id;
     },
-    onSuccess: async () => {
+    onSuccess: async (id) => {
       toast.success(customer ? `${customer.name} updated.` : "Customer added.");
       await queryClient.invalidateQueries({ queryKey: masterKeys.customers });
       await queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY });
+      if (!customer) onCreated?.(id);
       onClose();
     },
     onError: (err) => setError(friendlyError(err)),

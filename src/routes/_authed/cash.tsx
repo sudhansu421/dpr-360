@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/app/PageHeader";
 import { ProjectRequired } from "@/components/app/ProjectRequired";
 import { RequirePerm } from "@/components/app/RequirePerm";
+import { MasterPicker } from "@/components/masters/MasterPicker";
 import { SearchPicker } from "@/components/app/SearchPicker";
 import {
   AlertDialog,
@@ -457,10 +458,6 @@ function CashEntryDialog({
 
   const heads = useExpenseHeads({ includeInactive: true });
   const headKind = headKindFor(form.kind);
-  const headOptions = masterOptions(
-    (heads.data ?? []).filter((h) => h.kind === headKind),
-    form.head_id,
-  );
   const headName = heads.data?.find((h) => h.id === form.head_id)?.name ?? "";
   const forLabour = form.kind === "out" && /labour/i.test(headName);
 
@@ -537,12 +534,12 @@ function CashEntryDialog({
               <Label htmlFor="ce-head">
                 {form.kind === "in" ? "Income head *" : "Expense head *"}
               </Label>
-              <SearchPicker
+              <MasterPicker
                 id="ce-head"
-                options={headOptions}
+                kind="head"
+                headKind={headKind}
                 value={form.head_id}
                 placeholder="Pick a head"
-                empty="Not in Masters. Add the head under Masters, Expense heads."
                 onChange={(id) => set("head_id", id)}
               />
             </div>
@@ -599,22 +596,13 @@ function CashEntryDialog({
               </div>
               <div className="space-y-1.5">
                 <Label>Paid to (vendor)</Label>
-                <Select
-                  value={form.party_id || NONE}
-                  onValueChange={(v) => set("party_id", v === NONE ? "" : v)}
-                >
-                  <SelectTrigger aria-label="Party">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>No vendor</SelectItem>
-                    {masterOptions(parties.data, form.party_id).map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <MasterPicker
+                  kind="vendor"
+                  value={form.party_id}
+                  extraOptions={[{ id: "", label: "No vendor" }]}
+                  placeholder="No vendor"
+                  onChange={(id) => set("party_id", id)}
+                />
               </div>
             </>
           ) : null}

@@ -24,6 +24,7 @@ import {
 import { useState, type ReactNode } from "react";
 
 import { BrandMark } from "@/components/app/AuthLayout";
+import { MasterPicker } from "@/components/masters/MasterPicker";
 import { InstallMenuButton } from "@/components/app/InstallApp";
 import { ChangePasswordDialog } from "@/components/app/ChangePasswordDialog";
 import { Button } from "@/components/ui/button";
@@ -159,21 +160,16 @@ function PendingCount() {
 function ProjectSwitcher() {
   const { projects, current, setCurrent, loading } = useCurrentProject();
   if (loading) return <div className="h-9 w-48 animate-pulse rounded-md bg-muted" />;
-  if (projects.length === 0)
-    return <span className="text-sm text-muted-foreground">No projects yet</span>;
   return (
-    <Select value={current?.id ?? ""} onValueChange={setCurrent}>
-      <SelectTrigger className="h-9 w-56 max-w-[55vw]" aria-label="Current project">
-        <SelectValue placeholder="Select project" />
-      </SelectTrigger>
-      <SelectContent>
-        {projects.map((p) => (
-          <SelectItem key={p.id} value={p.id}>
-            {p.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <div className="w-56 max-w-[55vw]">
+      <MasterPicker
+        kind="project"
+        value={current?.id ?? ""}
+        onChange={setCurrent}
+        placeholder={projects.length === 0 ? "No projects yet" : "Select project"}
+        className="h-9"
+      />
+    </div>
   );
 }
 

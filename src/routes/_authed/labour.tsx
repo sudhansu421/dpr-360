@@ -41,9 +41,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { SearchPicker } from "@/components/app/SearchPicker";
-import { useParties } from "@/lib/material-data";
-import { masterOptions } from "@/lib/master-data";
+import { MasterPicker } from "@/components/masters/MasterPicker";
 import { supabase } from "@/integrations/supabase/client";
 import type { Project } from "@/lib/current-project";
 import { downloadCsv, getPosition, mapsLink } from "@/lib/device";
@@ -833,14 +831,6 @@ function WorkerDialog({
           is_active: true,
         },
   );
-  const parties = useParties({ includeInactive: true });
-  const contractorOptions = [
-    { id: "", label: "Direct (no contractor)" },
-    ...masterOptions(
-      (parties.data ?? []).filter((p) => p.kind !== "supplier"),
-      form.contractor_id,
-    ),
-  ];
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof WorkerForm>(k: K, v: WorkerForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
@@ -930,12 +920,13 @@ function WorkerDialog({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="wk-contractor">Contractor</Label>
-              <SearchPicker
+              <MasterPicker
                 id="wk-contractor"
-                options={contractorOptions}
+                kind="vendor"
+                vendorType="contractor"
                 value={form.contractor_id}
+                extraOptions={[{ id: "", label: "Direct (no contractor)" }]}
                 placeholder="Direct (no contractor)"
-                empty="Not in Masters. Add the contractor under Masters, Vendors."
                 onChange={(id) => set("contractor_id", id)}
               />
             </div>

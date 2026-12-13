@@ -3,6 +3,7 @@ import { Download, IndianRupee, Pencil, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { MasterPicker } from "@/components/masters/MasterPicker";
 import { SearchPicker } from "@/components/app/SearchPicker";
 import { ToneBadge } from "@/components/app/StatusBadge";
 import { PaymentDialog } from "@/components/finance/PaymentsTab";
@@ -458,10 +459,10 @@ function BillDialog({
         >
           <div className="space-y-1.5">
             <Label>Party *</Label>
-            <SearchPicker
-              options={(parties.data ?? []).map((p) => ({ id: p.id, label: p.name }))}
+            <MasterPicker
+              kind="vendor"
               value={form.party_id}
-              placeholder="Pick a supplier or contractor"
+              placeholder="Pick a vendor"
               onChange={(id) => setForm((f) => ({ ...f, party_id: id, po_id: "" }))}
             />
           </div>

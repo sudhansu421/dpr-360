@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { SearchPicker } from "@/components/app/SearchPicker";
+import { masterEmpty, useMasterActions } from "@/components/masters/MasterPicker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -32,8 +33,8 @@ import { formatDate, monthBounds, monthLabel, monthOf, shiftMonth } from "@/lib/
 import { formatQty } from "@/lib/domain/dpr";
 import { friendlyError } from "@/lib/domain/errors";
 import { issueProblem } from "@/lib/domain/purchase";
-import { invalidateMaterial, useIssues, useParties, useStock } from "@/lib/material-data";
-import { useEmployees } from "@/lib/master-data";
+import { invalidateMaterial, useIssues, useStock } from "@/lib/material-data";
+import { rowsToOptions, useMasterRows } from "@/lib/master-data";
 import { useSession } from "@/lib/session";
 import { useBoq, useToday } from "@/lib/site-data";
 
@@ -177,20 +178,8 @@ function IssueDialog({ project, onClose }: { project: Project; onClose: () => vo
   const queryClient = useQueryClient();
   const stock = useStock(project.id);
   const boq = useBoq(project.id);
-  const employees = useEmployees();
-  const parties = useParties();
-  /** Employees and contractor vendors, as "e:<id>" / "p:<id>". */
-  const issuedToOptions = [
-    ...(employees.data ?? []).map((e) => ({
-      id: `e:${e.id}`,
-      label: e.name,
-      hint: e.designation ?? "Employee",
-      keywords: "employee",
-    })),
-    ...(parties.data ?? [])
-      .filter((p) => p.kind !== "supplier")
-      .map((p) => ({ id: `p:${p.id}`, label: p.name, hint: "Contractor", keywords: "contractor" })),
-  ];
+  const employees = useMasterRows("employee");
+  const contractors = useMasterRows("vendor", { vendorType: "contractor" });
   const [form, setForm] = useState({
     txn_date: today,
     material_id: "",
@@ -202,6 +191,30 @@ function IssueDialog({ project, onClose }: { project: Project; onClose: () => vo
   });
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  /** "Issued to" is an employee or a contractor vendor, kept as "e:<id>" / "p:<id>". */
+  const employeeActions = useMasterActions("employee", {
+    named: true,
+    current: form.issued_to.startsWith("e:") ? form.issued_to.slice(2) : "",
+    onPick: (id) => set("issued_to", `e:${id}`),
+  });
+  const contractorActions = useMasterActions("vendor", {
+    named: true,
+    vendorType: "contractor",
+    current: form.issued_to.startsWith("p:") ? form.issued_to.slice(2) : "",
+    onPick: (id) => set("issued_to", `p:${id}`),
+  });
+  const issuedToOptions = [
+    ...rowsToOptions(employees.rows, form.issued_to.slice(2)).map((o) => ({
+      ...o,
+      id: `e:${o.id}`,
+      hint: o.hint ?? "Employee",
+    })),
+    ...rowsToOptions(contractors.rows, form.issued_to.slice(2)).map((o) => ({
+      ...o,
+      id: `p:${o.id}`,
+      hint: "Contractor",
+    })),
+  ];
 
   const inStock = useMemo(() => (stock.data ?? []).filter((s) => s.balance > 0), [stock.data]);
   const selected = inStock.find((s) => s.material_id === form.material_id);
@@ -320,9 +333,12 @@ function IssueDialog({ project, onClose }: { project: Project; onClose: () => vo
                 options={issuedToOptions}
                 value={form.issued_to}
                 placeholder="Employee or contractor"
-                empty="Not in Masters. Add the employee or contractor there first."
+                empty={masterEmpty("employee", employeeActions.canAdd)}
+                actions={[...employeeActions.actions, ...contractorActions.actions]}
                 onChange={(id) => set("issued_to", id)}
               />
+              {employeeActions.dialogs}
+              {contractorActions.dialogs}
             </div>
           </div>
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
