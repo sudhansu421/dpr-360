@@ -1,6 +1,31 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, ChevronRight, Circle, Plus } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  ArrowUpRight,
+  Building2,
+  CheckCircle2,
+  Circle,
+  ClipboardCheck,
+  ClipboardList,
+  HandCoins,
+  HardHat,
+  IndianRupee,
+  ListOrdered,
+  MapPin,
+  Package,
+  PackageCheck,
+  PiggyBank,
+  Plus,
+  Receipt,
+  Rocket,
+  ShoppingCart,
+  Users,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 
 import type { NavPage } from "@/components/app/nav";
@@ -39,78 +64,103 @@ function compactInr(v: number) {
   return `${sign}₹${Math.round(a)}`;
 }
 
-const page = (key: string, label: string, to: NavPage["to"], tab?: string): NavPage => ({
+const page = (
+  key: string,
+  label: string,
+  to: NavPage["to"],
+  tab?: string,
+  icon: LucideIcon = Plus,
+): NavPage => ({
   key,
   label,
-  icon: Plus,
+  icon,
   to,
   ...(tab ? { tab } : {}),
 });
 
 type Tone = "brand" | "alert" | "good" | "neutral";
 
-const TONE: Record<Tone, string> = {
-  brand: "bg-sidebar text-sidebar-foreground hover:bg-sidebar-accent",
-  alert: "bg-red-600 text-white hover:bg-red-700",
-  good: "bg-emerald-700 text-white hover:bg-emerald-800",
-  neutral: "bg-muted text-muted-foreground hover:bg-muted/70",
+const ACCENT: Record<Tone, { bar: string; chip: string; value: string }> = {
+  brand: { bar: "before:bg-primary", chip: "bg-primary/10 text-primary", value: "" },
+  alert: { bar: "before:bg-red-500", chip: "bg-red-50 text-red-600", value: "text-red-600" },
+  good: {
+    bar: "before:bg-emerald-500",
+    chip: "bg-emerald-50 text-emerald-700",
+    value: "text-emerald-700",
+  },
+  neutral: { bar: "before:bg-slate-300", chip: "bg-slate-100 text-slate-600", value: "" },
 };
 
-const BAR: Record<Tone, string> = {
-  brand: "bg-primary",
-  alert: "bg-white",
-  good: "bg-white/80",
-  neutral: "bg-muted-foreground/30",
-};
-
-/** A cue tile: a label, one big number, and a link to the list behind it. */
-function Tile({
+/** A stat card: icon, label, one figure and a hint; the whole card opens the screen behind it. */
+function Stat({
+  icon: Icon,
   label,
   value,
+  hint,
   title,
   to,
   tone = "brand",
 }: {
+  icon: LucideIcon;
   label: string;
   value: ReactNode;
+  hint?: ReactNode;
   title?: string | undefined;
   to: NavPage;
   tone?: Tone;
 }) {
+  const a = ACCENT[tone];
   return (
     <PageLink
       page={to}
-      className={`group flex h-32 w-[calc(50%-0.25rem)] flex-col p-2.5 transition-colors sm:w-36 ${TONE[tone]}`}
+      className={`group relative flex min-h-28 flex-col overflow-hidden rounded-xl border bg-card p-4 pl-5 shadow-sm transition-all before:absolute before:inset-y-0 before:left-0 before:w-1 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md ${a.bar}`}
     >
-      <span className="line-clamp-2 text-[13px] leading-tight">{label}</span>
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-[13px] leading-tight text-muted-foreground">{label}</span>
+        <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${a.chip}`}>
+          <Icon className="size-4" />
+        </span>
+      </div>
       <span
-        className="mt-auto truncate text-[2rem] font-light leading-none tabular-nums"
+        className={`mt-auto truncate pt-2 text-2xl font-semibold tabular-nums tracking-tight ${a.value}`}
         title={title}
       >
         {value}
       </span>
-      <span className={`mt-2 h-0.5 w-full ${BAR[tone]}`} />
-      <ChevronRight className="mt-1 size-3.5 opacity-80 transition-transform group-hover:translate-x-0.5" />
+      {hint ? (
+        <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+          {hint}
+          <ArrowUpRight className="size-3 opacity-0 transition-opacity group-hover:opacity-100" />
+        </span>
+      ) : null}
     </PageLink>
   );
 }
 
-function TileGroup({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  icon: Icon,
+  title,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="min-w-0">
-      <h3 className="mb-2 text-sm font-medium">{title}</h3>
-      <div className="flex flex-wrap gap-2">{children}</div>
-    </div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mt-8">
-      <h2 className="mb-4 border-b-2 border-foreground/80 pb-1.5 text-lg font-semibold">{title}</h2>
+    <section className="mt-7">
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+        <Icon className="size-4 text-primary" /> {title}
+      </h2>
       {children}
     </section>
   );
+}
+
+const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
 function RoleCentre() {
@@ -234,12 +284,13 @@ function RoleCentre() {
 
   // Actions, like an ERP role centre: "+" creates, ">" opens a list
   const creates: NavPage[] = [
-    can("dpr", "c") && page("a-dpr", "Daily Progress Report", "/dpr/new"),
-    can("material", "c") && page("a-mr", "Material Request", "/material", "requests"),
-    can("material", "c") && page("a-grn", "Goods Receipt (GRN)", "/material", "receipts"),
-    can("purchase", "c") && page("a-po", "Purchase Order", "/purchase/new"),
-    can("payments", "c") && page("a-bill", "Bill", "/payments", "bills"),
-    can("cash", "c") && page("a-cash", "Cash Entry", "/cash"),
+    can("dpr", "c") && page("a-dpr", "New DPR", "/dpr/new", undefined, ClipboardList),
+    can("material", "c") && page("a-mr", "Material request", "/material", "requests", Package),
+    can("material", "c") && page("a-grn", "Goods receipt", "/material", "receipts", PackageCheck),
+    can("purchase", "c") &&
+      page("a-po", "Purchase order", "/purchase/new", undefined, ShoppingCart),
+    can("payments", "c") && page("a-bill", "Vendor bill", "/payments", "bills", Receipt),
+    can("cash", "c") && page("a-cash", "Cash entry", "/cash", undefined, Wallet),
   ].filter((p): p is NavPage => Boolean(p));
   const opens: NavPage[] = [
     can("labour") && page("o-lab", "Attendance", "/labour"),
@@ -266,181 +317,241 @@ function RoleCentre() {
 
   return (
     <>
-      {/* Headline + actions */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="min-w-0">
-          <div className="text-sm text-muted-foreground">
-            Hello, {firstName} · {me.role.name} · {formatDate(today)}
-          </div>
-          <p className="mt-2 text-2xl font-light leading-tight tracking-tight sm:text-3xl md:text-[2.6rem]">
-            {headline}
-          </p>
-        </div>
-        {creates.length + opens.length > 0 ? (
-          <div className="min-w-0 lg:max-w-lg">
-            <div className="mb-2 text-sm text-muted-foreground">Actions</div>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm sm:gap-x-6">
-              {creates.map((p) => (
-                <PageLink
-                  key={p.key}
-                  page={p}
-                  className="flex min-w-0 items-center gap-1.5 text-primary hover:underline"
-                >
-                  <Plus className="size-4 shrink-0" /> <span className="truncate">{p.label}</span>
-                </PageLink>
-              ))}
-              {opens.map((p) => (
-                <PageLink
-                  key={p.key}
-                  page={p}
-                  className="flex min-w-0 items-center gap-1.5 text-primary hover:underline"
-                >
-                  <ChevronRight className="size-4 shrink-0" />{" "}
-                  <span className="truncate">{p.label}</span>
-                </PageLink>
-              ))}
+      {/* Site banner */}
+      <div className="relative overflow-hidden rounded-2xl bg-sidebar p-5 text-sidebar-foreground shadow-sm md:p-7">
+        <div className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-primary/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-amber-400/10 blur-3xl" />
+        <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-sidebar-foreground/70">
+              <span>
+                {greeting()}, {firstName}
+              </span>
+              <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs">{me.role.name}</span>
+              <span className="text-xs">{formatDate(today)}</span>
             </div>
+            <p className="mt-3 text-2xl font-semibold leading-snug tracking-tight md:text-3xl">
+              {headline}
+            </p>
+            {current && progress !== null ? (
+              <div className="mt-5 max-w-md">
+                <div className="mb-1.5 flex justify-between text-xs text-sidebar-foreground/70">
+                  <span>Work done at {current.name}</span>
+                  <span className="font-medium text-sidebar-foreground">
+                    {progress.toFixed(1)}%
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-primary to-amber-400"
+                    style={{ width: `${Math.min(progress, 100)}%` }}
+                  />
+                </div>
+              </div>
+            ) : null}
           </div>
-        ) : null}
+          {creates.length + opens.length > 0 ? (
+            <div className="min-w-0">
+              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-sidebar-foreground/60">
+                Quick actions
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {creates.map((p) => (
+                  <PageLink
+                    key={p.key}
+                    page={p}
+                    className="flex min-w-0 items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-sm transition-colors hover:bg-primary hover:text-primary-foreground"
+                  >
+                    <p.icon className="size-4 shrink-0" />
+                    <span className="truncate">{p.label}</span>
+                  </PageLink>
+                ))}
+              </div>
+              {opens.length > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  {opens.map((p) => (
+                    <PageLink
+                      key={p.key}
+                      page={p}
+                      className="inline-flex items-center gap-1 text-sidebar-foreground/75 hover:text-sidebar-foreground"
+                    >
+                      {p.label} <ArrowRight className="size-3.5" />
+                    </PageLink>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </div>
 
-      {showSite || showApprovals || showMoney ? (
-        <Section title="Activities">
-          <div className="flex flex-wrap gap-x-10 gap-y-6">
-            {showSite && current ? (
-              <TileGroup title={`${current.name} · today`}>
-                {can("dpr") ? (
-                  todayDpr ? (
-                    <Tile
-                      label="Today's DPR"
-                      value={<span className="text-2xl">{dprStatusLabel(todayDpr.status)}</span>}
-                      to={page("t-dpr", "", "/dpr")}
-                      tone={todayDpr.status === "approved" ? "good" : "brand"}
-                    />
-                  ) : (
-                    <Tile
-                      label="Today's DPR"
-                      value={<span className="text-2xl">Not written</span>}
-                      to={page("t-dprn", "", can("dpr", "c") ? "/dpr/new" : "/dpr")}
-                      tone="alert"
-                    />
-                  )
-                ) : null}
-                {can("labour") ? (
-                  <Tile
-                    label="Workers present"
-                    value={`${attendance.data?.length ?? 0}/${workers.data?.length ?? 0}`}
-                    to={page("t-lab", "", "/labour")}
-                  />
-                ) : null}
-                {progress !== null ? (
-                  <Tile
-                    label="Work done (BOQ value)"
-                    value={`${progress.toFixed(1)}%`}
-                    to={page("t-boq", "", can("budget") ? "/boq" : "/dpr")}
-                    tone="neutral"
-                  />
-                ) : null}
-              </TileGroup>
+      {showSite && current ? (
+        <Section icon={HardHat} title={`Today at ${current.name}`}>
+          <div className={GRID}>
+            {can("dpr") ? (
+              todayDpr ? (
+                <Stat
+                  icon={ClipboardList}
+                  label="Today's DPR"
+                  value={dprStatusLabel(todayDpr.status)}
+                  hint="Open DPRs"
+                  to={page("t-dpr", "", "/dpr")}
+                  tone={todayDpr.status === "approved" ? "good" : "brand"}
+                />
+              ) : (
+                <Stat
+                  icon={ClipboardList}
+                  label="Today's DPR"
+                  value="Not written"
+                  hint={can("dpr", "c") ? "Write it now" : "Waiting for site"}
+                  to={page("t-dprn", "", can("dpr", "c") ? "/dpr/new" : "/dpr")}
+                  tone="alert"
+                />
+              )
             ) : null}
-
-            {showApprovals ? (
-              <TileGroup title="Waiting for approval">
-                {can("dpr", "a") ? (
-                  <Tile
-                    label="DPRs"
-                    value={pending.dprs}
-                    to={page("p-dpr", "", "/approvals")}
-                    tone={pending.dprs > 0 ? "alert" : "brand"}
-                  />
-                ) : null}
-                {can("material", "a") ? (
-                  <Tile
-                    label="Material requests"
-                    value={pending.mrs}
-                    to={page("p-mr", "", "/approvals")}
-                    tone={pending.mrs > 0 ? "alert" : "brand"}
-                  />
-                ) : null}
-                {can("purchase", "a") ? (
-                  <Tile
-                    label="Purchase orders"
-                    value={pending.pos}
-                    to={page("p-po", "", "/approvals")}
-                    tone={pending.pos > 0 ? "alert" : "brand"}
-                  />
-                ) : null}
-                {can("payments", "a") ? (
-                  <Tile
-                    label="Payments"
-                    value={pending.payments}
-                    to={page("p-pay", "", "/approvals")}
-                    tone={pending.payments > 0 ? "alert" : "brand"}
-                  />
-                ) : null}
-              </TileGroup>
+            {can("labour") ? (
+              <Stat
+                icon={Users}
+                label="Workers present"
+                value={`${attendance.data?.length ?? 0} / ${workers.data?.length ?? 0}`}
+                hint="Attendance today"
+                to={page("t-lab", "", "/labour")}
+              />
             ) : null}
-
-            {showMoney && current ? (
-              <TileGroup title={`${current.name} · money`}>
-                {can("cash") ? (
-                  <Tile
-                    label="Cash in hand"
-                    value={cashInHand === undefined ? "–" : compactInr(cashInHand)}
-                    title={cashInHand === undefined ? undefined : formatInr(cashInHand)}
-                    to={page("m-cash", "", "/cash")}
-                  />
-                ) : null}
-                {can("payments") ? (
-                  <Tile
-                    label="Owed to parties"
-                    value={dues.data ? compactInr(outstanding) : "–"}
-                    title={formatInr(outstanding)}
-                    to={page("m-dues", "", "/payments", "dues")}
-                  />
-                ) : null}
-                {can("payments") ? (
-                  <Tile
-                    label="Overdue"
-                    value={dues.data ? compactInr(overdue) : "–"}
-                    title={formatInr(overdue)}
-                    to={page("m-over", "", "/payments", "dues")}
-                    tone={overdue > 0 ? "alert" : "brand"}
-                  />
-                ) : null}
-                {can("budget") && totals && totals.budget > 0 ? (
-                  <Tile
-                    label={`Budget used · ${compactInr(totals.actual)} spent`}
-                    value={pct === null ? "–" : `${pct}%`}
-                    to={page("m-bud", "", "/budget")}
-                    tone="neutral"
-                  />
-                ) : null}
-              </TileGroup>
+            {progress !== null ? (
+              <Stat
+                icon={ListOrdered}
+                label="Work done (BOQ value)"
+                value={`${progress.toFixed(1)}%`}
+                hint="Approved DPRs only"
+                to={page("t-boq", "", can("budget") ? "/boq" : "/dpr")}
+                tone="neutral"
+              />
             ) : null}
           </div>
         </Section>
       ) : null}
 
-      <Section title="Organisation">
-        <div className="flex flex-wrap gap-x-10 gap-y-6">
-          <TileGroup title={me.org.name}>
-            <Tile
+      {showApprovals ? (
+        <Section icon={ClipboardCheck} title="Waiting for your approval">
+          <div className={GRID}>
+            {can("dpr", "a") ? (
+              <Stat
+                icon={ClipboardList}
+                label="DPRs"
+                value={pending.dprs}
+                hint={pending.dprs > 0 ? "Review now" : "All clear"}
+                to={page("p-dpr", "", "/approvals")}
+                tone={pending.dprs > 0 ? "alert" : "good"}
+              />
+            ) : null}
+            {can("material", "a") ? (
+              <Stat
+                icon={Package}
+                label="Material requests"
+                value={pending.mrs}
+                hint={pending.mrs > 0 ? "Review now" : "All clear"}
+                to={page("p-mr", "", "/approvals")}
+                tone={pending.mrs > 0 ? "alert" : "good"}
+              />
+            ) : null}
+            {can("purchase", "a") ? (
+              <Stat
+                icon={ShoppingCart}
+                label="Purchase orders"
+                value={pending.pos}
+                hint={pending.pos > 0 ? "Review now" : "All clear"}
+                to={page("p-po", "", "/approvals")}
+                tone={pending.pos > 0 ? "alert" : "good"}
+              />
+            ) : null}
+            {can("payments", "a") ? (
+              <Stat
+                icon={Wallet}
+                label="Payments"
+                value={pending.payments}
+                hint={pending.payments > 0 ? "Review now" : "All clear"}
+                to={page("p-pay", "", "/approvals")}
+                tone={pending.payments > 0 ? "alert" : "good"}
+              />
+            ) : null}
+          </div>
+        </Section>
+      ) : null}
+
+      {showMoney && current ? (
+        <Section icon={IndianRupee} title="Money · this month">
+          <div className={GRID}>
+            {can("cash") ? (
+              <Stat
+                icon={Wallet}
+                label="Cash in hand"
+                value={cashInHand === undefined ? "–" : compactInr(cashInHand)}
+                title={cashInHand === undefined ? undefined : formatInr(cashInHand)}
+                hint="Cash book"
+                to={page("m-cash", "", "/cash")}
+              />
+            ) : null}
+            {can("payments") ? (
+              <Stat
+                icon={HandCoins}
+                label="Owed to parties"
+                value={dues.data ? compactInr(outstanding) : "–"}
+                title={formatInr(outstanding)}
+                hint="Vendor dues"
+                to={page("m-dues", "", "/payments", "dues")}
+              />
+            ) : null}
+            {can("payments") ? (
+              <Stat
+                icon={AlertTriangle}
+                label="Overdue"
+                value={dues.data ? compactInr(overdue) : "–"}
+                title={formatInr(overdue)}
+                hint={overdue > 0 ? "Past due date" : "Nothing overdue"}
+                to={page("m-over", "", "/payments", "dues")}
+                tone={overdue > 0 ? "alert" : "good"}
+              />
+            ) : null}
+            {can("budget") && totals && totals.budget > 0 ? (
+              <Stat
+                icon={PiggyBank}
+                label="Budget used"
+                value={pct === null ? "–" : `${pct}%`}
+                hint={`${compactInr(totals.actual)} spent`}
+                to={page("m-bud", "", "/budget")}
+                tone="neutral"
+              />
+            ) : null}
+          </div>
+        </Section>
+      ) : null}
+
+      <Section icon={Building2} title="Organisation">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-2 content-start gap-3">
+            <Stat
+              icon={Building2}
               label="Projects you can see"
               value={projects.length}
+              hint="Projects / sites"
               to={page("o-pr", "", "/masters", "projects")}
             />
             {can("users") ? (
-              <Tile
+              <Stat
+                icon={Users}
                 label="Active users"
                 value={usersQuery.data ?? "–"}
+                hint="Users & access"
                 to={page("o-us", "", "/users")}
               />
             ) : null}
             {rolloutCounts.ongoing > 0 ? (
-              <Tile
+              <Stat
+                icon={Activity}
                 label="Ongoing sites live"
-                value={`${rolloutCounts.live}/${rolloutCounts.ongoing}`}
+                value={`${rolloutCounts.live} / ${rolloutCounts.ongoing}`}
+                hint="Rollout report"
                 to={{
                   key: "o-roll",
                   label: "",
@@ -451,17 +562,26 @@ function RoleCentre() {
                 tone="neutral"
               />
             ) : null}
-          </TileGroup>
+          </div>
 
-          <div className="min-w-0 flex-1 basis-72">
-            <h3 className="mb-2 text-sm font-medium">Current project</h3>
+          <div className="min-w-0 rounded-xl border bg-card p-4 shadow-sm">
+            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold">
+              <MapPin className="size-4 text-primary" /> Current project
+            </h3>
             <CurrentProject project={current} canAdd={can("projects", "c")} />
           </div>
 
           {steps.length > 0 ? (
-            <div className="min-w-0 flex-1 basis-72">
-              <h3 className="mb-2 text-sm font-medium">Getting started</h3>
-              <ul className="space-y-2.5 rounded-md border bg-background p-4 text-sm">
+            <div className="min-w-0 rounded-xl border bg-card p-4 shadow-sm">
+              <h3 className="mb-3 flex items-center justify-between gap-2 text-sm font-semibold">
+                <span className="flex items-center gap-2">
+                  <Rocket className="size-4 text-primary" /> Getting started
+                </span>
+                <span className="text-xs font-normal text-muted-foreground">
+                  {steps.filter((s) => s.done).length} of {steps.length} done
+                </span>
+              </h3>
+              <ul className="space-y-2.5 text-sm">
                 {steps.map((s) => (
                   <li key={s.label} className="flex items-center gap-2">
                     {s.done ? (
@@ -540,7 +660,7 @@ function CurrentProject({
 }) {
   if (!project)
     return (
-      <div className="rounded-md border bg-background p-4 text-sm text-muted-foreground">
+      <div className="text-sm text-muted-foreground">
         No project yet.{" "}
         {canAdd ? (
           <PageLink page={page("cp-add", "", "/masters", "projects")} className="text-primary">
@@ -552,7 +672,7 @@ function CurrentProject({
       </div>
     );
   return (
-    <dl className="grid grid-cols-[6rem_1fr] gap-y-2 rounded-md border bg-background p-4 text-sm">
+    <dl className="grid grid-cols-[6rem_1fr] gap-y-2 text-sm">
       <dt className="text-muted-foreground">Name</dt>
       <dd className="font-medium">{project.name}</dd>
       <dt className="text-muted-foreground">Location</dt>
