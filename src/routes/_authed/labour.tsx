@@ -618,8 +618,7 @@ function AttendanceDialog({
             {worker.name} · {formatDate(date)}
           </DialogTitle>
           <DialogDescription>
-            {record ? "Correct the punch times." : "Add attendance for a day that wasn't punched."}{" "}
-            The change is kept in the audit log.
+            {record ? "Correct the punch times." : "Add attendance for a day that wasn't punched."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-4">

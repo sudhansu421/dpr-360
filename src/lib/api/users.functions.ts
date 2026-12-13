@@ -48,7 +48,6 @@ interface CallerContext {
   orgId: string;
   orgCode: string;
   isAdmin: boolean;
-  fullName: string;
 }
 
 class UserFacingError extends Error {}
@@ -70,7 +69,6 @@ async function loadCaller(supabase: UserClient): Promise<CallerContext> {
     orgId: ctx.org.id,
     orgCode: ctx.org.org_code,
     isAdmin: ctx.role.is_locked,
-    fullName: ctx.profile.full_name,
   };
 }
 
@@ -82,26 +80,6 @@ async function requirePerm(supabase: UserClient, action: "c" | "e"): Promise<voi
 async function adminClient() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin;
-}
-
-async function audit(
-  caller: CallerContext,
-  callerId: string,
-  action: string,
-  entityId: string,
-  summary: string,
-): Promise<void> {
-  const admin = await adminClient();
-  // Best effort: a failed audit write must not undo a completed change.
-  await admin.from("audit_log").insert({
-    org_id: caller.orgId,
-    user_id: callerId,
-    user_name: caller.fullName,
-    action,
-    entity: "profiles",
-    entity_id: entityId,
-    summary,
-  });
 }
 
 /** Creates a `name@orgcode` login, its profile and its project access, all or nothing. */
@@ -223,13 +201,6 @@ export const resetUserPassword = createServerFn({ method: "POST" })
       password: data.password,
     });
     if (updateError) throw new UserFacingError("Could not set the new password.");
-    await audit(
-      caller,
-      context.userId,
-      "password_reset",
-      target.id,
-      `Password reset for ${target.full_name}`,
-    );
     return { ok: true as const };
   });
 

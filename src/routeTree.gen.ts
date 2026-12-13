@@ -16,7 +16,6 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedApprovalsRouteImport } from './routes/_authed/approvals'
-import { Route as AuthedAuditRouteImport } from './routes/_authed/audit'
 import { Route as AuthedBoqRouteImport } from './routes/_authed/boq'
 import { Route as AuthedBudgetRouteImport } from './routes/_authed/budget'
 import { Route as AuthedCashRouteImport } from './routes/_authed/cash'
@@ -71,11 +70,6 @@ const AuthedIndexRoute = AuthedIndexRouteImport.update({
 const AuthedApprovalsRoute = AuthedApprovalsRouteImport.update({
   id: '/approvals',
   path: '/approvals',
-  getParentRoute: () => AuthedRoute,
-} as any)
-const AuthedAuditRoute = AuthedAuditRouteImport.update({
-  id: '/audit',
-  path: '/audit',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedBoqRoute = AuthedBoqRouteImport.update({
@@ -191,7 +185,6 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/approvals': typeof AuthedApprovalsRoute
-  '/audit': typeof AuthedAuditRoute
   '/boq': typeof AuthedBoqRoute
   '/budget': typeof AuthedBudgetRoute
   '/cash': typeof AuthedCashRoute
@@ -220,7 +213,6 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/approvals': typeof AuthedApprovalsRoute
-  '/audit': typeof AuthedAuditRoute
   '/boq': typeof AuthedBoqRoute
   '/budget': typeof AuthedBudgetRoute
   '/cash': typeof AuthedCashRoute
@@ -252,7 +244,6 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/_authed/approvals': typeof AuthedApprovalsRoute
-  '/_authed/audit': typeof AuthedAuditRoute
   '/_authed/boq': typeof AuthedBoqRoute
   '/_authed/budget': typeof AuthedBudgetRoute
   '/_authed/cash': typeof AuthedCashRoute
@@ -285,7 +276,6 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/approvals'
-    | '/audit'
     | '/boq'
     | '/budget'
     | '/cash'
@@ -314,7 +304,6 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/approvals'
-    | '/audit'
     | '/boq'
     | '/budget'
     | '/cash'
@@ -345,7 +334,6 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/_authed/approvals'
-    | '/_authed/audit'
     | '/_authed/boq'
     | '/_authed/budget'
     | '/_authed/cash'
@@ -427,13 +415,6 @@ declare module '@tanstack/react-router' {
       path: '/approvals'
       fullPath: '/approvals'
       preLoaderRoute: typeof AuthedApprovalsRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/audit': {
-      id: '/_authed/audit'
-      path: '/audit'
-      fullPath: '/audit'
-      preLoaderRoute: typeof AuthedAuditRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/boq': {
@@ -588,7 +569,6 @@ declare module '@tanstack/react-router' {
 
 interface AuthedRouteChildren {
   AuthedApprovalsRoute: typeof AuthedApprovalsRoute
-  AuthedAuditRoute: typeof AuthedAuditRoute
   AuthedBoqRoute: typeof AuthedBoqRoute
   AuthedBudgetRoute: typeof AuthedBudgetRoute
   AuthedCashRoute: typeof AuthedCashRoute
@@ -615,7 +595,6 @@ interface AuthedRouteChildren {
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedApprovalsRoute: AuthedApprovalsRoute,
-  AuthedAuditRoute: AuthedAuditRoute,
   AuthedBoqRoute: AuthedBoqRoute,
   AuthedBudgetRoute: AuthedBudgetRoute,
   AuthedCashRoute: AuthedCashRoute,
