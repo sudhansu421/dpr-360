@@ -250,13 +250,12 @@ export function ProjectDialog({
         if (error) throw error;
         return project.id;
       }
-      const { data, error } = await supabase
-        .from("projects")
-        .insert(parsed.data)
-        .select("id")
-        .single();
+      // The id is made here and the row is not read back: the read policy asks
+      // can_access_project(id), which can't see a row that is still being inserted.
+      const id = crypto.randomUUID();
+      const { error } = await supabase.from("projects").insert({ ...parsed.data, id });
       if (error) throw error;
-      return data.id;
+      return id;
     },
     onSuccess: async (id) => {
       toast.success(project ? "Project updated." : "Project created.");
