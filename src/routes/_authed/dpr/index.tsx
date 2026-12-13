@@ -8,8 +8,6 @@ import { RequirePerm } from "@/components/app/RequirePerm";
 import { DprStatusBadge } from "@/components/app/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import {
   Table,
   TableBody,
@@ -19,14 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Project } from "@/lib/current-project";
-import {
-  datesBetween,
-  formatDate,
-  monthBounds,
-  monthLabel,
-  monthOf,
-  shiftMonth,
-} from "@/lib/domain/dates";
+import { formatDate, monthBounds, monthLabel, monthOf, shiftMonth } from "@/lib/domain/dates";
 import { useSession } from "@/lib/session";
 import { useDprs, useToday } from "@/lib/site-data";
 
@@ -45,23 +36,19 @@ function DprList({ project }: { project: Project }) {
   const { can } = useSession();
   const today = useToday();
   const [month, setMonth] = useState(monthOf(today));
-  const [showMissing, setShowMissing] = useState(true);
   const { from, to } = monthBounds(month);
   const dprs = useDprs(project.id, from, to);
 
-  const byDate = useMemo(
-    () => new Map((dprs.data ?? []).map((d) => [d.report_date, d])),
+  // Only DPRs that have actually been written, newest first.
+  const rows = useMemo(
+    () => [...(dprs.data ?? [])].sort((a, b) => b.report_date.localeCompare(a.report_date)),
     [dprs.data],
   );
-  const lastDay = to < today ? to : today;
-  const projectStart = project.start_date ?? "0000-00-00";
-  const dates = from <= lastDay ? datesBetween(from, lastDay).reverse() : [];
-  const rows = dates.filter((d) => byDate.has(d) || (showMissing && d >= projectStart));
+  const hasToday = rows.some((d) => d.report_date === today);
   const counts = {
     approved: (dprs.data ?? []).filter((d) => d.status === "approved").length,
     pending: (dprs.data ?? []).filter((d) => d.status === "pending").length,
     returned: (dprs.data ?? []).filter((d) => d.status === "returned").length,
-    missing: dates.filter((d) => !byDate.has(d) && d >= projectStart).length,
   };
 
   return (
@@ -70,10 +57,10 @@ function DprList({ project }: { project: Project }) {
         title="Daily progress reports"
         description={project.name}
         actions={
-          can("dpr", "c") && !byDate.has(today) ? (
+          can("dpr", "c") ? (
             <Button asChild>
               <Link to="/dpr/new">
-                <Plus className="mr-1 size-4" /> Today's DPR
+                <Plus className="mr-1 size-4" /> {hasToday ? "New DPR" : "Today's DPR"}
               </Link>
             </Button>
           ) : null
@@ -105,16 +92,6 @@ function DprList({ project }: { project: Project }) {
           {counts.returned ? (
             <span className="text-red-600">{counts.returned} sent back</span>
           ) : null}
-          <span className={counts.missing ? "text-amber-600" : ""}>
-            {counts.missing} days without a DPR
-          </span>
-        </div>
-        <div className="flex-1" />
-        <div className="flex items-center gap-2">
-          <Switch id="show-missing" checked={showMissing} onCheckedChange={setShowMissing} />
-          <Label htmlFor="show-missing" className="text-sm font-normal">
-            Show missing days
-          </Label>
         </div>
       </div>
 
@@ -145,49 +122,34 @@ function DprList({ project }: { project: Project }) {
                 </TableCell>
               </TableRow>
             ) : (
-              rows.map((date) => {
-                const d = byDate.get(date);
-                return (
-                  <TableRow key={date} className={d ? "" : "bg-muted/20"}>
-                    <TableCell className="whitespace-nowrap">
-                      <span className="font-medium">{formatDate(date)}</span>{" "}
-                      <span className="text-xs text-muted-foreground">
-                        {WEEKDAY.format(new Date(`${date}T00:00:00Z`))}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      {d ? (
-                        <DprStatusBadge status={d.status} />
-                      ) : (
-                        <span className="text-xs text-amber-700">No DPR</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="hidden text-right tabular-nums sm:table-cell">
-                      {d ? (d.dpr_items[0]?.count ?? 0) : ""}
-                    </TableCell>
-                    <TableCell className="hidden text-right tabular-nums sm:table-cell">
-                      {d ? (d.dpr_photos[0]?.count ?? 0) : ""}
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">{d?.weather ?? ""}</TableCell>
-                    <TableCell className="hidden md:table-cell">{d?.prepared_by ?? ""}</TableCell>
-                    <TableCell className="text-right">
-                      {d ? (
-                        <Button asChild size="sm" variant="ghost">
-                          <Link to="/dpr/$dprId" params={{ dprId: d.id }}>
-                            Open
-                          </Link>
-                        </Button>
-                      ) : can("dpr", "c") ? (
-                        <Button asChild size="sm" variant="outline">
-                          <Link to="/dpr/new" search={{ date }}>
-                            Write
-                          </Link>
-                        </Button>
-                      ) : null}
-                    </TableCell>
-                  </TableRow>
-                );
-              })
+              rows.map((d) => (
+                <TableRow key={d.id}>
+                  <TableCell className="whitespace-nowrap">
+                    <span className="font-medium">{formatDate(d.report_date)}</span>{" "}
+                    <span className="text-xs text-muted-foreground">
+                      {WEEKDAY.format(new Date(`${d.report_date}T00:00:00Z`))}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <DprStatusBadge status={d.status} />
+                  </TableCell>
+                  <TableCell className="hidden text-right tabular-nums sm:table-cell">
+                    {d.dpr_items[0]?.count ?? 0}
+                  </TableCell>
+                  <TableCell className="hidden text-right tabular-nums sm:table-cell">
+                    {d.dpr_photos[0]?.count ?? 0}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">{d.weather ?? ""}</TableCell>
+                  <TableCell className="hidden md:table-cell">{d.prepared_by ?? ""}</TableCell>
+                  <TableCell className="text-right">
+                    <Button asChild size="sm" variant="ghost">
+                      <Link to="/dpr/$dprId" params={{ dprId: d.id }}>
+                        Open
+                      </Link>
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))
             )}
           </TableBody>
         </Table>
