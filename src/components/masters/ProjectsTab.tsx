@@ -3,7 +3,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { SearchPicker, type PickerOption } from "@/components/app/SearchPicker";
+import { MasterPicker } from "@/components/masters/MasterPicker";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -51,7 +51,6 @@ import {
   projectFormSchema,
   type ProjectFormValues,
 } from "@/lib/domain/project";
-import { masterOptions, useCustomers, useEmployees } from "@/lib/master-data";
 import { useSession } from "@/lib/session";
 
 function toForm(p: Project): ProjectFormValues {
@@ -219,13 +218,19 @@ export function ProjectsTab() {
   );
 }
 
-function ProjectDialog({ project, onClose }: { project: Project | null; onClose: () => void }) {
+export function ProjectDialog({
+  project,
+  onClose,
+  onCreated,
+}: {
+  project: Project | null;
+  onClose: () => void;
+  onCreated?: (id: string) => void;
+}) {
   const queryClient = useQueryClient();
   const { setCurrent, projects } = useCurrentProject();
   const [form, setForm] = useState<ProjectFormValues>(project ? toForm(project) : emptyProjectForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const customers = useCustomers({ includeInactive: true });
-  const employees = useEmployees({ includeInactive: true });
 
   const set = <K extends keyof ProjectFormValues>(key: K, value: ProjectFormValues[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -257,6 +262,7 @@ function ProjectDialog({ project, onClose }: { project: Project | null; onClose:
       toast.success(project ? "Project updated." : "Project created.");
       await queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY });
       if (!project && projects.length === 0) setCurrent(id);
+      if (!project) onCreated?.(id);
       onClose();
     },
     onError: (err) => {
@@ -283,25 +289,21 @@ function ProjectDialog({ project, onClose }: { project: Project | null; onClose:
     </div>
   );
 
-  const employeeOptions = (current: string) =>
-    masterOptions(employees.data, current, (e) => e.designation);
-
   const picker = (
     key: "customer_id" | "engineer_id" | "pm_id",
     label: string,
-    options: PickerOption[],
+    kind: "customer" | "employee",
     placeholder: string,
   ) => (
     <div className="space-y-1.5">
       <Label htmlFor={`pf-${key}`}>{label}</Label>
       <div className="flex gap-1">
-        <SearchPicker
+        <MasterPicker
           id={`pf-${key}`}
-          options={options}
+          kind={kind}
           value={form[key]}
           onChange={(id) => set(key, id)}
           placeholder={placeholder}
-          empty="Not in the list. Add it under Masters first."
           invalid={Boolean(errors[key])}
         />
         {form[key] ? (
@@ -332,12 +334,7 @@ function ProjectDialog({ project, onClose }: { project: Project | null; onClose:
               {field("name", "Project / site name *", { autoFocus: true })}
             </div>
             {field("code", "Project code")}
-            {picker(
-              "customer_id",
-              "Client (from Customers)",
-              masterOptions(customers.data, form.customer_id),
-              "Pick a customer",
-            )}
+            {picker("customer_id", "Client (from Customers)", "customer", "Pick a customer")}
             <div className="sm:col-span-2">{field("location", "Location / address")}</div>
             {field("start_date", "Start date", { type: "date" })}
             {field("end_date", "Target completion", { type: "date" })}
@@ -363,15 +360,10 @@ function ProjectDialog({ project, onClose }: { project: Project | null; onClose:
             {picker(
               "engineer_id",
               "Site engineer (printed on DPR)",
-              employeeOptions(form.engineer_id),
+              "employee",
               "Pick an employee",
             )}
-            {picker(
-              "pm_id",
-              "Project manager (printed on DPR)",
-              employeeOptions(form.pm_id),
-              "Pick an employee",
-            )}
+            {picker("pm_id", "Project manager (printed on DPR)", "employee", "Pick an employee")}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>

@@ -4,7 +4,7 @@ import { Check, Pencil, Plus, ShoppingCart, Trash2, Undo2, X } from "lucide-reac
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { SearchPicker, type PickerOption } from "@/components/app/SearchPicker";
+import { MasterPicker } from "@/components/masters/MasterPicker";
 import { MrStatusBadge } from "@/components/app/StatusBadge";
 import { SendBackDialog, useApprove } from "@/components/material/decide";
 import { Button } from "@/components/ui/button";
@@ -365,12 +365,6 @@ function MrDialog({
     () => new Map((stock.data ?? []).map((s) => [s.material_id, s])),
     [stock.data],
   );
-  const options: PickerOption[] = (materials.data ?? []).map((m) => ({
-    id: m.id,
-    label: m.name,
-    keywords: m.category,
-    hint: `${formatQty(balances.get(m.id)?.balance ?? 0)} ${m.unit} in stock`,
-  }));
 
   const setLine = (n: number, patch: Partial<MrLine>) =>
     setForm((f) => ({ ...f, items: f.items.map((l, i) => (i === n ? { ...l, ...patch } : l)) }));
@@ -442,13 +436,16 @@ function MrDialog({
             {form.items.map((line, n) => (
               <div key={n} className="grid grid-cols-12 gap-2">
                 <div className="col-span-12 sm:col-span-6">
-                  <SearchPicker
-                    options={options}
+                  <MasterPicker
+                    kind="material"
+                    hintFor={(id) => {
+                      const m = materials.data?.find((x) => x.id === id);
+                      return m
+                        ? `${formatQty(balances.get(id)?.balance ?? 0)} ${m.unit} in stock`
+                        : undefined;
+                    }}
                     value={line.material_id}
-                    placeholder={
-                      materials.data?.length === 0 ? "Add materials first" : "Pick a material"
-                    }
-                    empty="Not in Masters. Add the material under Masters first."
+                    placeholder="Pick a material"
                     invalid={showErrors && lineErrors.has(n) && !line.material_id}
                     onChange={(id) => setLine(n, { material_id: id })}
                   />

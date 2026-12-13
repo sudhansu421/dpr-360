@@ -137,7 +137,15 @@ export function EmployeesTab() {
   );
 }
 
-function EmployeeDialog({ employee, onClose }: { employee: Employee | null; onClose: () => void }) {
+export function EmployeeDialog({
+  employee,
+  onClose,
+  onCreated,
+}: {
+  employee: Employee | null;
+  onClose: () => void;
+  onCreated?: (id: string) => void;
+}) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<EmployeeForm>(
     employee
@@ -166,15 +174,21 @@ function EmployeeDialog({ employee, onClose }: { employee: Employee | null; onCl
           .update({ ...values, is_active: active })
           .eq("id", employee.id);
         if (e) throw e;
-        return;
+        return employee.id;
       }
-      const { error: e } = await supabase.from("employees").insert(values);
+      const { data, error: e } = await supabase
+        .from("employees")
+        .insert(values)
+        .select("id")
+        .single();
       if (e) throw e;
+      return data.id;
     },
-    onSuccess: async () => {
+    onSuccess: async (id) => {
       toast.success(employee ? `${employee.name} updated.` : "Employee added.");
       await queryClient.invalidateQueries({ queryKey: masterKeys.employees });
       await queryClient.invalidateQueries({ queryKey: PROJECTS_QUERY_KEY });
+      if (!employee) onCreated?.(id);
       onClose();
     },
     onError: (err) => setError(friendlyError(err)),

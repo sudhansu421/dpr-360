@@ -4,7 +4,7 @@ import { Check, ChevronsUpDown, Copy, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { SearchPicker } from "@/components/app/SearchPicker";
+import { MasterPicker } from "@/components/masters/MasterPicker";
 import { Manpower } from "@/components/dpr/Manpower";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,7 +39,7 @@ import {
   type DprItemForm,
 } from "@/lib/domain/dpr";
 import { friendlyError } from "@/lib/domain/errors";
-import { masterOptions, useEmployees } from "@/lib/master-data";
+import { useEmployees } from "@/lib/master-data";
 import { siteKeys, useBoq, useToday, type BoqProgressRow } from "@/lib/site-data";
 import { cn } from "@/lib/utils";
 
@@ -214,12 +214,11 @@ export function DprForm({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="dpr-by">Prepared by</Label>
-            <SearchPicker
+            <MasterPicker
               id="dpr-by"
-              options={masterOptions(employees.data, form.prepared_by_id, (e) => e.designation)}
+              kind="employee"
               value={form.prepared_by_id}
               placeholder="Pick an employee"
-              empty="Not in Masters. Ask for the employee to be added there."
               onChange={(id) => set("prepared_by_id", id)}
             />
           </div>

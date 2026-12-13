@@ -157,10 +157,13 @@ export function SuppliersTab({ noun = "vendor" }: { noun?: "vendor" | "supplier"
 export function PartyDialog({
   party,
   noun = "vendor",
+  defaultKind,
   onClose,
   onCreated,
 }: {
   party: Party | null;
+  /** Type pre-picked for a new vendor, e.g. contractor when picking a labour contractor. */
+  defaultKind?: PartyForm["kind"];
   noun?: "vendor" | "supplier" | "party";
   onClose: () => void;
   onCreated?: (id: string) => void;
@@ -178,7 +181,7 @@ export function PartyDialog({
           pan: party.pan ?? "",
           address: party.address ?? "",
         }
-      : emptyParty,
+      : { ...emptyParty, kind: defaultKind ?? emptyParty.kind },
   );
   const [active, setActive] = useState(party?.is_active ?? true);
   const [error, setError] = useState<string | null>(null);

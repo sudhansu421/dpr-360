@@ -22,6 +22,14 @@ export interface PickerOption {
   disabled?: boolean;
 }
 
+/** An extra button pinned under the list, e.g. "Add new" or "View full list". */
+export interface PickerAction {
+  key: string;
+  label: string;
+  icon?: ReactNode;
+  onSelect: () => void;
+}
+
 /** A searchable drop-down for long lists (materials, suppliers, POs). */
 export function SearchPicker({
   options,
@@ -32,6 +40,7 @@ export function SearchPicker({
   invalid = false,
   id,
   className,
+  actions = [],
 }: {
   options: PickerOption[];
   value: string;
@@ -41,6 +50,8 @@ export function SearchPicker({
   invalid?: boolean;
   id?: string;
   className?: string;
+  /** Buttons pinned under the list; picking one closes the drop-down first. */
+  actions?: PickerAction[];
 }) {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.id === value);
@@ -98,6 +109,24 @@ export function SearchPicker({
             </CommandGroup>
           </CommandList>
         </Command>
+        {actions.length > 0 ? (
+          <div className="flex flex-col border-t p-1">
+            {actions.map((a) => (
+              <button
+                key={a.key}
+                type="button"
+                className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm font-medium text-primary outline-none hover:bg-accent focus-visible:bg-accent"
+                onClick={() => {
+                  setOpen(false);
+                  a.onSelect();
+                }}
+              >
+                {a.icon}
+                {a.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </PopoverContent>
     </Popover>
   );

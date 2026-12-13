@@ -129,10 +129,23 @@ export function HeadsTab() {
   );
 }
 
-function HeadDialog({ head, onClose }: { head: ExpenseHead | null; onClose: () => void }) {
+export function HeadDialog({
+  head,
+  onClose,
+  onCreated,
+  fixedKind,
+}: {
+  head: ExpenseHead | null;
+  onClose: () => void;
+  onCreated?: (id: string) => void;
+  /** When a screen needs one type (cash in, payments), a new head is made as that type. */
+  fixedKind?: HeadForm["kind"];
+}) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<HeadForm>(
-    head ? { name: head.name, kind: head.kind as HeadForm["kind"] } : emptyHead,
+    head
+      ? { name: head.name, kind: head.kind as HeadForm["kind"] }
+      : { ...emptyHead, kind: fixedKind ?? emptyHead.kind },
   );
   const [active, setActive] = useState(head?.is_active ?? true);
   const [error, setError] = useState<string | null>(null);
@@ -147,15 +160,21 @@ function HeadDialog({ head, onClose }: { head: ExpenseHead | null; onClose: () =
           .update({ ...parsed.data, is_active: active })
           .eq("id", head.id);
         if (e) throw e;
-        return;
+        return head.id;
       }
-      const { error: e } = await supabase.from("expense_heads").insert(parsed.data);
+      const { data, error: e } = await supabase
+        .from("expense_heads")
+        .insert(parsed.data)
+        .select("id")
+        .single();
       if (e) throw e;
+      return data.id;
     },
-    onSuccess: async () => {
+    onSuccess: async (id) => {
       toast.success(head ? `${head.name} updated.` : "Head added.");
       await queryClient.invalidateQueries({ queryKey: masterKeys.heads });
       await queryClient.invalidateQueries({ queryKey: ["cash"] });
+      if (!head) onCreated?.(id);
       onClose();
     },
     onError: (err) => setError(friendlyError(err)),
@@ -188,7 +207,7 @@ function HeadDialog({ head, onClose }: { head: ExpenseHead | null; onClose: () =
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5" hidden={Boolean(fixedKind) && !head}>
             <Label htmlFor="hd-kind">Type</Label>
             <Select
               value={form.kind}

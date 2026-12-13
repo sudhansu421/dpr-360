@@ -3,6 +3,7 @@ import { PackagePlus, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { MasterPicker } from "@/components/masters/MasterPicker";
 import { SearchPicker } from "@/components/app/SearchPicker";
 import {
   AlertDialog,
@@ -426,10 +427,9 @@ function ReceiveDialog({
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <Label>Supplier (optional)</Label>
-                <SearchPicker
-                  options={(parties.data ?? [])
-                    .filter((p) => p.kind !== "contractor")
-                    .map((p) => ({ id: p.id, label: p.name }))}
+                <MasterPicker
+                  kind="vendor"
+                  vendorType="supplier"
                   value={partyId}
                   placeholder="Cash purchase or transfer"
                   onChange={setPartyId}
@@ -439,13 +439,8 @@ function ReceiveDialog({
               {direct.map((line, n) => (
                 <div key={n} className="grid grid-cols-12 gap-2">
                   <div className="col-span-12 sm:col-span-6">
-                    <SearchPicker
-                      options={(materials.data ?? []).map((m) => ({
-                        id: m.id,
-                        label: m.name,
-                        keywords: m.category,
-                        hint: m.unit,
-                      }))}
+                    <MasterPicker
+                      kind="material"
                       value={line.material_id}
                       placeholder="Pick a material"
                       onChange={(id) =>

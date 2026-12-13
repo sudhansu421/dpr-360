@@ -4,6 +4,7 @@ import { Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { MasterPicker } from "@/components/masters/MasterPicker";
 import { SearchPicker } from "@/components/app/SearchPicker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -160,18 +161,14 @@ export function PoForm({
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Vendor *</Label>
-            <div className="flex gap-2">
-              <SearchPicker
-                options={(parties.data ?? [])
-                  .filter((p) => p.kind !== "contractor" || p.id === form.party_id)
-                  .map((p) => ({ id: p.id, label: p.name, keywords: p.gstin ?? "" }))}
-                value={form.party_id}
-                placeholder="Pick a vendor from Masters"
-                empty="Not in Masters. Ask someone with Masters access to add the vendor."
-                invalid={Boolean(fieldError("party_id"))}
-                onChange={(id) => set("party_id", id)}
-              />
-            </div>
+            <MasterPicker
+              kind="vendor"
+              vendorType="supplier"
+              value={form.party_id}
+              placeholder="Pick a vendor"
+              invalid={Boolean(fieldError("party_id"))}
+              onChange={(id) => set("party_id", id)}
+            />
             {fieldError("party_id") ? (
               <p className="text-xs text-destructive">{fieldError("party_id")}</p>
             ) : null}
@@ -258,13 +255,8 @@ export function PoForm({
           {form.items.map((line, n) => (
             <div key={n} className="grid grid-cols-12 items-center gap-2">
               <div className="col-span-12 sm:col-span-5">
-                <SearchPicker
-                  options={(materials.data ?? []).map((m) => ({
-                    id: m.id,
-                    label: m.name,
-                    keywords: m.category,
-                    hint: m.unit,
-                  }))}
+                <MasterPicker
+                  kind="material"
                   value={line.material_id}
                   placeholder="Pick a material"
                   invalid={lineBad(n) && !line.material_id}

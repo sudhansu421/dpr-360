@@ -34,8 +34,9 @@ export async function invalidateMaterial(queryClient: QueryClient) {
   );
 }
 
-export function useMaterials(opts: { includeInactive?: boolean } = {}) {
+export function useMaterials(opts: { includeInactive?: boolean; enabled?: boolean } = {}) {
   return useQuery({
+    enabled: opts.enabled ?? true,
     queryKey: [...matKeys.materials, opts.includeInactive ?? false],
     queryFn: async () => {
       let q = supabase.from("materials").select("*").order("category").order("name");
@@ -47,8 +48,9 @@ export function useMaterials(opts: { includeInactive?: boolean } = {}) {
   });
 }
 
-export function useParties(opts: { includeInactive?: boolean } = {}) {
+export function useParties(opts: { includeInactive?: boolean; enabled?: boolean } = {}) {
   return useQuery({
+    enabled: opts.enabled ?? true,
     queryKey: [...matKeys.parties, opts.includeInactive ?? false],
     queryFn: async () => {
       let q = supabase.from("parties").select("*").order("name");

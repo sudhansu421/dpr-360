@@ -3,6 +3,7 @@ import { Check, Download, Pencil, Plus, Trash2, Undo2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { MasterPicker } from "@/components/masters/MasterPicker";
 import { SearchPicker } from "@/components/app/SearchPicker";
 import { ToneBadge } from "@/components/app/StatusBadge";
 import { SendBackPaymentDialog, useApprovePayment } from "@/components/finance/decide";
@@ -451,11 +452,10 @@ export function PaymentDialog({
           {form.payee_type === "vendor" ? (
             <div className="space-y-1.5">
               <Label>Vendor *</Label>
-              <SearchPicker
-                options={masterOptions(parties.data, form.party_id)}
+              <MasterPicker
+                kind="vendor"
                 value={form.party_id}
-                placeholder="Pick a vendor from Masters"
-                empty="Not in Masters. Add the vendor there first."
+                placeholder="Pick a vendor"
                 onChange={(id) => setForm((f) => ({ ...f, party_id: id, bill_id: "" }))}
               />
             </div>
@@ -463,14 +463,11 @@ export function PaymentDialog({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label>Expense head *</Label>
-                <SearchPicker
-                  options={masterOptions(
-                    (heads.data ?? []).filter((h) => h.kind === "expense"),
-                    form.head_id,
-                  )}
+                <MasterPicker
+                  kind="head"
+                  headKind="expense"
                   value={form.head_id}
                   placeholder="Pick an expense head"
-                  empty="Not in Masters. Add the head there first."
                   onChange={(id) => set("head_id", id)}
                 />
               </div>
