@@ -8,6 +8,162 @@ export type Database = {
   };
   public: {
     Tables: {
+      customers: {
+        Row: {
+          address: string | null;
+          contact: string | null;
+          created_at: string;
+          created_by: string | null;
+          email: string | null;
+          gstin: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          org_id: string;
+          pan: string | null;
+          phone: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          address?: string | null;
+          contact?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          email?: string | null;
+          gstin?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          org_id?: string;
+          pan?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          address?: string | null;
+          contact?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          email?: string | null;
+          gstin?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          org_id?: string;
+          pan?: string | null;
+          phone?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customers_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      employees: {
+        Row: {
+          code: string | null;
+          created_at: string;
+          created_by: string | null;
+          designation: string | null;
+          email: string | null;
+          id: string;
+          is_active: boolean;
+          name: string;
+          org_id: string;
+          phone: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          code?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          designation?: string | null;
+          email?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          org_id?: string;
+          phone?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          code?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          designation?: string | null;
+          email?: string | null;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          org_id?: string;
+          phone?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "employees_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      expense_heads: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_active: boolean;
+          kind: string;
+          name: string;
+          org_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          kind?: string;
+          name: string;
+          org_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_active?: boolean;
+          kind?: string;
+          name?: string;
+          org_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "expense_heads_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       bills: {
         Row: {
           bill_date: string;
@@ -102,6 +258,7 @@ export type Database = {
       };
       cash_entries: {
         Row: {
+          head_id: string | null;
           amount: number;
           category: string;
           cost_code_id: string | null;
@@ -122,8 +279,9 @@ export type Database = {
           worker_id: string | null;
         };
         Insert: {
+          head_id?: string | null;
           amount: number;
-          category: string;
+          category?: string;
           cost_code_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -142,6 +300,7 @@ export type Database = {
           worker_id?: string | null;
         };
         Update: {
+          head_id?: string | null;
           amount?: number;
           category?: string;
           cost_code_id?: string | null;
@@ -162,6 +321,13 @@ export type Database = {
           worker_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "cash_entries_head_fk";
+            columns: ["head_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "expense_heads";
+            referencedColumns: ["id", "org_id"];
+          },
           {
             foreignKeyName: "cash_entries_cost_code_id_project_id_fkey";
             columns: ["cost_code_id", "project_id"];
@@ -201,6 +367,8 @@ export type Database = {
       };
       payments: {
         Row: {
+          head_id: string | null;
+          cost_code_id: string | null;
           amount: number;
           approved_at: string | null;
           approved_by: string | null;
@@ -211,7 +379,7 @@ export type Database = {
           mode: string;
           no: string;
           org_id: string;
-          party_id: string;
+          party_id: string | null;
           pay_date: string;
           post_to_cash: boolean;
           project_id: string;
@@ -222,6 +390,8 @@ export type Database = {
           updated_by: string | null;
         };
         Insert: {
+          head_id?: string | null;
+          cost_code_id?: string | null;
           amount: number;
           approved_at?: string | null;
           approved_by?: string | null;
@@ -232,7 +402,7 @@ export type Database = {
           mode: string;
           no: string;
           org_id: string;
-          party_id: string;
+          party_id?: string | null;
           pay_date: string;
           post_to_cash?: boolean;
           project_id: string;
@@ -243,6 +413,8 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          head_id?: string | null;
+          cost_code_id?: string | null;
           amount?: number;
           approved_at?: string | null;
           approved_by?: string | null;
@@ -264,6 +436,20 @@ export type Database = {
           updated_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "payments_head_fk";
+            columns: ["head_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "expense_heads";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "payments_cost_code_fk";
+            columns: ["cost_code_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "cost_codes";
+            referencedColumns: ["id", "project_id"];
+          },
           {
             foreignKeyName: "payments_bill_id_project_id_fkey";
             columns: ["bill_id", "project_id"];
@@ -578,6 +764,9 @@ export type Database = {
       };
       projects: {
         Row: {
+          customer_id: string | null;
+          engineer_id: string | null;
+          pm_id: string | null;
           client: string | null;
           code: string | null;
           contract_value: number | null;
@@ -596,6 +785,9 @@ export type Database = {
           updated_by: string | null;
         };
         Insert: {
+          customer_id?: string | null;
+          engineer_id?: string | null;
+          pm_id?: string | null;
           client?: string | null;
           code?: string | null;
           contract_value?: number | null;
@@ -614,6 +806,9 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          customer_id?: string | null;
+          engineer_id?: string | null;
+          pm_id?: string | null;
           client?: string | null;
           code?: string | null;
           contract_value?: number | null;
@@ -632,6 +827,27 @@ export type Database = {
           updated_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "projects_customer_fk";
+            columns: ["customer_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "projects_engineer_fk";
+            columns: ["engineer_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "projects_pm_fk";
+            columns: ["pm_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "org_id"];
+          },
           {
             foreignKeyName: "projects_org_id_fkey";
             columns: ["org_id"];
@@ -975,6 +1191,7 @@ export type Database = {
       };
       dprs: {
         Row: {
+          prepared_by_id: string | null;
           approved_at: string | null;
           approved_by: string | null;
           created_at: string;
@@ -994,6 +1211,7 @@ export type Database = {
           weather: string;
         };
         Insert: {
+          prepared_by_id?: string | null;
           approved_at?: string | null;
           approved_by?: string | null;
           created_at?: string;
@@ -1013,6 +1231,7 @@ export type Database = {
           weather?: string;
         };
         Update: {
+          prepared_by_id?: string | null;
           approved_at?: string | null;
           approved_by?: string | null;
           created_at?: string;
@@ -1033,6 +1252,13 @@ export type Database = {
         };
         Relationships: [
           {
+            foreignKeyName: "dprs_prepared_by_fk";
+            columns: ["prepared_by_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
             foreignKeyName: "dprs_project_id_org_id_fkey";
             columns: ["project_id", "org_id"];
             isOneToOne: false;
@@ -1043,6 +1269,7 @@ export type Database = {
       };
       workers: {
         Row: {
+          contractor_id: string | null;
           contractor_name: string | null;
           created_at: string;
           created_by: string | null;
@@ -1059,6 +1286,7 @@ export type Database = {
           updated_by: string | null;
         };
         Insert: {
+          contractor_id?: string | null;
           contractor_name?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -1075,6 +1303,7 @@ export type Database = {
           updated_by?: string | null;
         };
         Update: {
+          contractor_id?: string | null;
           contractor_name?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -1091,6 +1320,13 @@ export type Database = {
           updated_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "workers_contractor_fk";
+            columns: ["contractor_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "parties";
+            referencedColumns: ["id", "org_id"];
+          },
           {
             foreignKeyName: "workers_project_id_org_id_fkey";
             columns: ["project_id", "org_id"];
@@ -1228,6 +1464,8 @@ export type Database = {
       };
       material_txns: {
         Row: {
+          issued_to_employee_id: string | null;
+          issued_to_party_id: string | null;
           cost_code_id: string | null;
           created_at: string;
           created_by: string | null;
@@ -1248,6 +1486,8 @@ export type Database = {
           used_for: string | null;
         };
         Insert: {
+          issued_to_employee_id?: string | null;
+          issued_to_party_id?: string | null;
           cost_code_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -1268,6 +1508,8 @@ export type Database = {
           used_for?: string | null;
         };
         Update: {
+          issued_to_employee_id?: string | null;
+          issued_to_party_id?: string | null;
           cost_code_id?: string | null;
           created_at?: string;
           created_by?: string | null;
@@ -1288,6 +1530,20 @@ export type Database = {
           used_for?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "material_txns_issued_employee_fk";
+            columns: ["issued_to_employee_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id", "org_id"];
+          },
+          {
+            foreignKeyName: "material_txns_issued_party_fk";
+            columns: ["issued_to_party_id", "org_id"];
+            isOneToOne: false;
+            referencedRelation: "parties";
+            referencedColumns: ["id", "org_id"];
+          },
           {
             foreignKeyName: "material_txns_cost_code_id_project_id_fkey";
             columns: ["cost_code_id", "project_id"];

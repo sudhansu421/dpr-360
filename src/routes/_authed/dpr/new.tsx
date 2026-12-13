@@ -31,7 +31,12 @@ function NewDpr({ project }: { project: Project }) {
   return (
     <>
       <PageHeader title="New daily progress report" description={project.name} />
-      <DprForm key={day} project={project} initial={emptyDprForm(day, me.profile.full_name)} />
+      <DprForm
+        key={day}
+        project={project}
+        initial={emptyDprForm(day)}
+        defaultPreparerName={me.profile.full_name}
+      />
     </>
   );
 }

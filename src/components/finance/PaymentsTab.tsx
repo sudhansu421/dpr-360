@@ -72,8 +72,9 @@ import {
   type PaymentRow,
 } from "@/lib/finance-data";
 import { useParties } from "@/lib/material-data";
+import { masterOptions, useExpenseHeads } from "@/lib/master-data";
 import { useMe, useSession } from "@/lib/session";
-import { useToday } from "@/lib/site-data";
+import { useBoq, useToday } from "@/lib/site-data";
 
 export function PaymentStatusBadge({ status }: { status: string }) {
   const s = PAYMENT_STATUS[status as PaymentStatus] ?? PAYMENT_STATUS.pending;
@@ -108,7 +109,7 @@ export function PaymentsTab({ project }: { project: Project }) {
       (p) =>
         (status === "all" || p.status === status) &&
         (!q ||
-          `${p.no} ${p.parties?.name ?? ""} ${p.ref ?? ""} ${p.bills?.bill_no ?? ""}`
+          `${p.no} ${payeeName(p)} ${p.ref ?? ""} ${p.bills?.bill_no ?? ""}`
             .toLowerCase()
             .includes(q)),
     );
@@ -137,7 +138,7 @@ export function PaymentsTab({ project }: { project: Project }) {
       ...list.map((p) => [
         p.no,
         p.pay_date,
-        p.parties?.name,
+        payeeName(p),
         p.bills?.bill_no,
         p.amount,
         PAY_MODE_LABEL[p.mode] ?? p.mode,
@@ -152,7 +153,7 @@ export function PaymentsTab({ project }: { project: Project }) {
       <div className="flex flex-wrap items-center gap-2">
         <Input
           className="max-w-xs"
-          placeholder="Search party, number or reference"
+          placeholder="Search payee, number or reference"
           aria-label="Search payments"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -206,7 +207,10 @@ export function PaymentsTab({ project }: { project: Project }) {
                     <span className="text-muted-foreground">{formatDate(p.pay_date)}</span>
                   </TableCell>
                   <TableCell>
-                    <div className="font-medium">{p.parties?.name}</div>
+                    <div className="font-medium">{payeeName(p)}</div>
+                    {p.expense_heads ? (
+                      <div className="text-xs text-muted-foreground">Expense head</div>
+                    ) : null}
                     <div className="text-xs text-muted-foreground">
                       {p.bills ? `Bill ${p.bills.bill_no}` : "On account / advance"}
                     </div>
@@ -292,7 +296,7 @@ export function PaymentsTab({ project }: { project: Project }) {
             <AlertDialogTitle>Delete {deleting?.no}?</AlertDialogTitle>
             <AlertDialogDescription>
               {deleting
-                ? `${formatInr(deleting.amount)} to ${deleting.parties?.name ?? "the party"}. Its cash book entry, if any, is removed too. The number is not reused.`
+                ? `${formatInr(deleting.amount)} to ${payeeName(deleting) || "the payee"}. Its cash book entry, if any, is removed too. The number is not reused.`
                 : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -329,13 +333,18 @@ export function PaymentDialog({
   const me = useMe();
   const today = useToday();
   const queryClient = useQueryClient();
-  const parties = useParties({ includeInactive: Boolean(payment) });
+  const parties = useParties({ includeInactive: true });
+  const heads = useExpenseHeads({ includeInactive: true });
+  const boq = useBoq(project.id);
   const bills = useBills(project.id, today);
   const history = usePaymentHistory(payment?.id ?? null);
   const [form, setForm] = useState<PaymentForm>(() =>
     payment
       ? {
-          party_id: payment.party_id,
+          payee_type: payment.head_id ? "head" : "vendor",
+          party_id: payment.party_id ?? "",
+          head_id: payment.head_id ?? "",
+          cost_code_id: payment.cost_code_id ?? "",
           bill_id: payment.bill_id ?? "",
           pay_date: payment.pay_date,
           amount: String(payment.amount),
@@ -406,7 +415,7 @@ export function PaymentDialog({
           <DialogDescription>
             {needsApproval
               ? "Payments you record wait for approval before they count as paid."
-              : "Money paid to a supplier or contractor, against a bill or as an advance."}
+              : "Money paid to a vendor (against a bill or as an advance) or to an expense head."}
           </DialogDescription>
         </DialogHeader>
         {payment?.status === "returned" && lastReturn?.note ? (
@@ -423,34 +432,87 @@ export function PaymentDialog({
           }}
         >
           <div className="space-y-1.5">
-            <Label>Party *</Label>
-            <SearchPicker
-              options={(parties.data ?? []).map((p) => ({ id: p.id, label: p.name }))}
-              value={form.party_id}
-              placeholder="Pick a supplier or contractor"
-              onChange={(id) => setForm((f) => ({ ...f, party_id: id, bill_id: "" }))}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Against bill</Label>
+            <Label>Pay to *</Label>
             <Select
-              value={form.bill_id || ON_ACCOUNT}
-              onValueChange={(v) => set("bill_id", v === ON_ACCOUNT ? "" : v)}
-              disabled={!form.party_id}
+              value={form.payee_type}
+              onValueChange={(v) =>
+                setForm((f) => ({ ...f, payee_type: v as PaymentForm["payee_type"], bill_id: "" }))
+              }
             >
-              <SelectTrigger aria-label="Bill">
+              <SelectTrigger aria-label="Pay to">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ON_ACCOUNT}>On account / advance (no bill)</SelectItem>
-                {openBills.map((b) => (
-                  <SelectItem key={b.id} value={b.id}>
-                    {b.bill_no} · {formatDate(b.bill_date)} · due {formatInr(b.status.payableNow)}
-                  </SelectItem>
-                ))}
+                <SelectItem value="vendor">A vendor (supplier or contractor)</SelectItem>
+                <SelectItem value="head">An expense head</SelectItem>
               </SelectContent>
             </Select>
           </div>
+          {form.payee_type === "vendor" ? (
+            <div className="space-y-1.5">
+              <Label>Vendor *</Label>
+              <SearchPicker
+                options={masterOptions(parties.data, form.party_id)}
+                value={form.party_id}
+                placeholder="Pick a vendor from Masters"
+                empty="Not in Masters. Add the vendor there first."
+                onChange={(id) => setForm((f) => ({ ...f, party_id: id, bill_id: "" }))}
+              />
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label>Expense head *</Label>
+                <SearchPicker
+                  options={masterOptions(
+                    (heads.data ?? []).filter((h) => h.kind === "expense"),
+                    form.head_id,
+                  )}
+                  value={form.head_id}
+                  placeholder="Pick an expense head"
+                  empty="Not in Masters. Add the head there first."
+                  onChange={(id) => set("head_id", id)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label>BOQ item (for budget)</Label>
+                <SearchPicker
+                  options={[
+                    { id: "", label: "None" },
+                    ...(boq.data ?? []).map((b) => ({
+                      id: b.cost_code_id,
+                      label: `${b.code} · ${b.name}`,
+                    })),
+                  ]}
+                  value={form.cost_code_id}
+                  placeholder="Optional"
+                  onChange={(id) => set("cost_code_id", id)}
+                />
+              </div>
+            </div>
+          )}
+          {form.payee_type === "vendor" ? (
+            <div className="space-y-1.5">
+              <Label>Against bill</Label>
+              <Select
+                value={form.bill_id || ON_ACCOUNT}
+                onValueChange={(v) => set("bill_id", v === ON_ACCOUNT ? "" : v)}
+                disabled={!form.party_id}
+              >
+                <SelectTrigger aria-label="Bill">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ON_ACCOUNT}>On account / advance (no bill)</SelectItem>
+                  {openBills.map((b) => (
+                    <SelectItem key={b.id} value={b.id}>
+                      {b.bill_no} · {formatDate(b.bill_date)} · due {formatInr(b.status.payableNow)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="py-amount">
@@ -553,4 +615,12 @@ export function PaymentDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+/** Who a payment went to: the vendor or the expense head. */
+function payeeName(p: {
+  parties?: { name: string } | null;
+  expense_heads?: { name: string } | null;
+}) {
+  return p.parties?.name ?? p.expense_heads?.name ?? "";
 }

@@ -41,6 +41,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SearchPicker } from "@/components/app/SearchPicker";
+import { useParties } from "@/lib/material-data";
+import { masterOptions } from "@/lib/master-data";
 import { supabase } from "@/integrations/supabase/client";
 import type { Project } from "@/lib/current-project";
 import { downloadCsv, getPosition, mapsLink } from "@/lib/device";
@@ -794,7 +797,7 @@ interface WorkerForm {
   trade: string;
   phone: string;
   daily_wage: string;
-  contractor_name: string;
+  contractor_id: string;
   id_ref: string;
   is_active: boolean;
 }
@@ -816,7 +819,7 @@ function WorkerDialog({
           trade: worker.trade,
           phone: worker.phone ?? "",
           daily_wage: String(worker.daily_wage),
-          contractor_name: worker.contractor_name ?? "",
+          contractor_id: worker.contractor_id ?? "",
           id_ref: worker.id_ref ?? "",
           is_active: worker.is_active,
         }
@@ -825,11 +828,19 @@ function WorkerDialog({
           trade: "Helper",
           phone: "",
           daily_wage: "",
-          contractor_name: "",
+          contractor_id: "",
           id_ref: "",
           is_active: true,
         },
   );
+  const parties = useParties({ includeInactive: true });
+  const contractorOptions = [
+    { id: "", label: "Direct (no contractor)" },
+    ...masterOptions(
+      (parties.data ?? []).filter((p) => p.kind !== "supplier"),
+      form.contractor_id,
+    ),
+  ];
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof WorkerForm>(k: K, v: WorkerForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
@@ -848,7 +859,7 @@ function WorkerDialog({
         trade: form.trade.trim(),
         phone: form.phone.trim() || null,
         daily_wage: wage,
-        contractor_name: form.contractor_name.trim() || null,
+        contractor_id: form.contractor_id || null,
         id_ref: form.id_ref.trim() || null,
         is_active: form.is_active,
       };
@@ -919,11 +930,13 @@ function WorkerDialog({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="wk-contractor">Contractor</Label>
-              <Input
+              <SearchPicker
                 id="wk-contractor"
-                placeholder="Leave empty if direct"
-                value={form.contractor_name}
-                onChange={(e) => set("contractor_name", e.target.value)}
+                options={contractorOptions}
+                value={form.contractor_id}
+                placeholder="Direct (no contractor)"
+                empty="Not in Masters. Add the contractor under Masters, Vendors."
+                onChange={(id) => set("contractor_id", id)}
               />
             </div>
             <div className="space-y-1.5">

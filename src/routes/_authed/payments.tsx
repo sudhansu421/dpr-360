@@ -6,11 +6,10 @@ import { RequirePerm } from "@/components/app/RequirePerm";
 import { BillsTab } from "@/components/finance/BillsTab";
 import { DuesTab } from "@/components/finance/DuesTab";
 import { PaymentsTab } from "@/components/finance/PaymentsTab";
-import { SuppliersTab } from "@/components/purchase/SuppliersTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Project } from "@/lib/current-project";
 
-const TABS = ["dues", "bills", "payments", "parties"] as const;
+const TABS = ["dues", "bills", "payments"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authed/payments")({
@@ -35,7 +34,7 @@ function PaymentsPage({ project }: { project: Project }) {
     <>
       <PageHeader
         title="Bills & payments"
-        description={`${project.name} · what you owe suppliers and contractors, and what you've paid.`}
+        description={`${project.name} · what you owe vendors, and what you've paid to vendors and expense heads.`}
       />
       <Tabs
         value={tab}
@@ -45,7 +44,6 @@ function PaymentsPage({ project }: { project: Project }) {
           <TabsTrigger value="dues">Dues</TabsTrigger>
           <TabsTrigger value="bills">Bills</TabsTrigger>
           <TabsTrigger value="payments">Payments</TabsTrigger>
-          <TabsTrigger value="parties">Parties</TabsTrigger>
         </TabsList>
         <TabsContent value="dues" className="mt-4">
           <DuesTab project={project} />
@@ -55,9 +53,6 @@ function PaymentsPage({ project }: { project: Project }) {
         </TabsContent>
         <TabsContent value="payments" className="mt-4">
           <PaymentsTab project={project} />
-        </TabsContent>
-        <TabsContent value="parties" className="mt-4">
-          <SuppliersTab noun="party" />
         </TabsContent>
       </Tabs>
     </>

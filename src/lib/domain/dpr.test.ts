@@ -13,7 +13,7 @@ describe("DPR form", () => {
     labour_nos: "6",
     remarks: "",
   };
-  const base = { ...emptyDprForm("2026-12-11", "Eshan"), items: [item] };
+  const base = { ...emptyDprForm("2026-12-11"), items: [item] };
 
   it("accepts a normal report", () => {
     expect(schema.safeParse(base).success).toBe(true);

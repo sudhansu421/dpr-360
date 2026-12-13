@@ -4,14 +4,13 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { ProjectRequired } from "@/components/app/ProjectRequired";
 import { RequirePerm } from "@/components/app/RequirePerm";
 import { IssuesTab } from "@/components/material/IssuesTab";
-import { MaterialsTab } from "@/components/material/MaterialsTab";
 import { ReceiptsTab } from "@/components/material/ReceiptsTab";
 import { RequestsTab } from "@/components/material/RequestsTab";
 import { StockTab } from "@/components/material/StockTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Project } from "@/lib/current-project";
 
-const TABS = ["stock", "requests", "receipts", "issues", "materials"] as const;
+const TABS = ["stock", "requests", "receipts", "issues"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authed/material")({
@@ -51,7 +50,6 @@ function MaterialPage({ project }: { project: Project }) {
           <TabsTrigger value="requests">Requests</TabsTrigger>
           <TabsTrigger value="receipts">Receipts (GRN)</TabsTrigger>
           <TabsTrigger value="issues">Issues</TabsTrigger>
-          <TabsTrigger value="materials">Materials</TabsTrigger>
         </TabsList>
         <TabsContent value="stock" className="mt-4">
           <StockTab project={project} />
@@ -64,9 +62,6 @@ function MaterialPage({ project }: { project: Project }) {
         </TabsContent>
         <TabsContent value="issues" className="mt-4">
           <IssuesTab project={project} />
-        </TabsContent>
-        <TabsContent value="materials" className="mt-4">
-          <MaterialsTab />
         </TabsContent>
       </Tabs>
     </>

@@ -26,6 +26,7 @@ export const MODULES = {
   cash: { label: "Cash Book", actions: "vced" },
   payments: { label: "Bills & Payments", actions: "vceda" },
   projects: { label: "Projects / Sites", actions: "vced" },
+  masters: { label: "Masters", actions: "vced" },
   reports: { label: "Reports", actions: "v" },
   users: { label: "Users & Access", actions: "vced" },
   audit: { label: "Audit Log", actions: "v" },

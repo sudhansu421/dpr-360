@@ -55,7 +55,8 @@ export function dprFormSchema(today: string) {
       .refine(isIsoDate, "Pick a date")
       .refine((d) => d <= today, "A DPR can't be dated in the future"),
     weather: z.enum(WEATHER),
-    prepared_by: z.string().trim().max(120, "Too long"),
+    /** Employee from Masters; blank for none. */
+    prepared_by_id: z.string(),
     hindrance: longText,
     plan_tomorrow: longText,
     safety: longText,
@@ -77,11 +78,11 @@ export const emptyDprItem: DprItemForm = {
   remarks: "",
 };
 
-export function emptyDprForm(date: string, preparedBy: string): DprForm {
+export function emptyDprForm(date: string, preparedById = ""): DprForm {
   return {
     report_date: date,
     weather: "Sunny",
-    prepared_by: preparedBy,
+    prepared_by_id: preparedById,
     hindrance: "",
     plan_tomorrow: "",
     safety: "",
@@ -97,7 +98,7 @@ export function toSavePayload(form: DprForm, projectId: string, id?: string) {
     project_id: projectId,
     report_date: form.report_date,
     weather: form.weather,
-    prepared_by: form.prepared_by,
+    prepared_by_id: form.prepared_by_id,
     hindrance: form.hindrance,
     plan_tomorrow: form.plan_tomorrow,
     safety: form.safety,

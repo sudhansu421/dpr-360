@@ -11,6 +11,7 @@ applied once, in order, as one migration (applied directly to Supabase so far).
 | `phase-3-material-purchase.sql` | Suppliers and contractors, material master, material requests, purchase orders with GST, goods receipts (GRN), stock issues, document numbers (MR-001, PO-001, GRN-001), `save_mr` / `decide_mr` / `save_po` / `decide_po` / `set_po_closed` / `receive_grn` / `stock_summary` / `po_item_received` |
 | `phase-4-money.sql` | Bills (invoices and RA bills with deductions), payments with approval (PAY-001), cash book, `save_payment` / `decide_payment` / `cash_summary` / `party_dues` / `budget_summary` |
 | `phase-5-reports-rollout.sql` | Site tag on every audit log row (`audit_log.project_id`, back-filled), private `org-assets` bucket for the company logo, `site_rollout_status()` |
+| `phase-6-masters.sql` | Masters: customers, employees, expense / income heads (17 defaults per org), a `masters` permission, id links replacing typed names (project client / engineer / PM, DPR prepared by, worker contractor, material issued to, cash category), payments to a vendor or an expense head |
 
 ## Phase 2 rules worth knowing
 
@@ -77,6 +78,29 @@ applied once, in order, as one migration (applied directly to Supabase so far).
   attendance days in the last 7 days) for each site the caller can open, to roles with
   Reports or Projects view. It is `security definer` so an owner sees set-up gaps without
   rights on every module.
+
+## Phase 6 rules worth knowing
+
+- Masters are org-wide: projects (each project is one site), vendors (`parties`), customers,
+  materials, employees (staff, not daily-wage labour) and expense / income heads. Every user
+  of the org can read them; only the new **Masters** right (create / edit / delete) changes
+  them. Projects keep their own Projects right. Records are deactivated, not deleted, once used
+  (foreign keys restrict deletes).
+- Names are never typed on transactions. `projects.client / engineer_name / pm_name`,
+  `dprs.prepared_by`, `workers.contractor_name`, `material_txns.issued_to` and
+  `cash_entries.category` are now labels a trigger fills from the linked master id; whatever
+  the client sends in them is ignored. Renaming a customer, employee, vendor or head renames
+  the labels on projects, workers and cash rows (DPRs and issues keep the name they were saved
+  with until edited).
+- A cash row needs a head: money in an income head, money out an expense head. A head's type
+  can't change once used.
+- `save_payment()` takes exactly one of `party_id` (vendor) or `head_id` (expense head). Only a
+  vendor payment can be against a bill; a head payment can carry a BOQ item, and once approved it
+  counts in `budget_summary()` under cash spent (its cash book posting is not counted twice).
+- The migration moved typed values into masters (matching names case-insensitively within the
+  org, a supplier named as a worker's contractor becomes "both"), seeded default heads for
+  every org (and for each new org via `org_settings`), and gave existing roles Masters view plus
+  create / edit / delete where they could already manage suppliers or materials.
 
 ## Tenancy and security model
 
@@ -150,4 +174,17 @@ psql -d dpr360_test5 -v ON_ERROR_STOP=1 \
   -f database/phase-5-reports-rollout.sql \
   -f database/tests/phase-5-reports.test.sql
 # last line printed: ALL PHASE 5 TESTS PASSED
+
+createdb dpr360_test6
+psql -d dpr360_test6 -v ON_ERROR_STOP=1 \
+  -f database/tests/supabase-shim.sql \
+  -f database/phase-1-foundation.sql \
+  -f database/phase-2-site-operations.sql \
+  -f database/phase-3-material-purchase.sql \
+  -f database/phase-4-money.sql \
+  -f database/phase-5-reports-rollout.sql \
+  -f database/tests/phase-6-legacy-fixture.sql \
+  -f database/phase-6-masters.sql \
+  -f database/tests/phase-6-masters.test.sql
+# last line printed: ALL PHASE 6 TESTS PASSED
 ```

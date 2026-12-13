@@ -448,7 +448,7 @@ function MrDialog({
                     placeholder={
                       materials.data?.length === 0 ? "Add materials first" : "Pick a material"
                     }
-                    empty="No material found. Add it in the Materials tab."
+                    empty="Not in Masters. Add the material under Masters first."
                     invalid={showErrors && lineErrors.has(n) && !line.material_id}
                     onChange={(id) => setLine(n, { material_id: id })}
                   />

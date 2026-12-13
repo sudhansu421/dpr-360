@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Check, ChevronsUpDown, Copy, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { SearchPicker } from "@/components/app/SearchPicker";
 import { Manpower } from "@/components/dpr/Manpower";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,6 +39,7 @@ import {
   type DprItemForm,
 } from "@/lib/domain/dpr";
 import { friendlyError } from "@/lib/domain/errors";
+import { masterOptions, useEmployees } from "@/lib/master-data";
 import { siteKeys, useBoq, useToday, type BoqProgressRow } from "@/lib/site-data";
 import { cn } from "@/lib/utils";
 
@@ -47,10 +49,13 @@ export function DprForm({
   project,
   initial,
   dprId,
+  defaultPreparerName,
 }: {
   project: Project;
   initial: DprFormValues;
   dprId?: string;
+  /** On a new DPR, pre-pick the employee with this name (the signed-in user), if any. */
+  defaultPreparerName?: string;
 }) {
   const today = useToday();
   const navigate = useNavigate();
@@ -58,6 +63,13 @@ export function DprForm({
   const boq = useBoq(project.id);
   const [form, setForm] = useState<DprFormValues>(initial);
   const [errors, setErrors] = useState<Errors>({});
+  const employees = useEmployees({ includeInactive: true });
+  useEffect(() => {
+    if (!defaultPreparerName || !employees.data) return;
+    const name = defaultPreparerName.trim().toLowerCase();
+    const match = employees.data.find((e) => e.is_active && e.name.trim().toLowerCase() === name);
+    if (match) setForm((f) => (f.prepared_by_id ? f : { ...f, prepared_by_id: match.id }));
+  }, [defaultPreparerName, employees.data]);
   const boqById = useMemo(
     () => new Map((boq.data ?? []).map((b) => [b.cost_code_id, b])),
     [boq.data],
@@ -202,10 +214,13 @@ export function DprForm({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="dpr-by">Prepared by</Label>
-            <Input
+            <SearchPicker
               id="dpr-by"
-              value={form.prepared_by}
-              onChange={(e) => set("prepared_by", e.target.value)}
+              options={masterOptions(employees.data, form.prepared_by_id, (e) => e.designation)}
+              value={form.prepared_by_id}
+              placeholder="Pick an employee"
+              empty="Not in Masters. Ask for the employee to be added there."
+              onChange={(id) => set("prepared_by_id", id)}
             />
           </div>
         </CardContent>
