@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { ArrowRight, KeyRound, Lock, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { AuthLayout } from "@/components/app/AuthLayout";
@@ -70,52 +71,75 @@ function LoginPage() {
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="identifier">Login</Label>
-          <Input
-            id="identifier"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder="ravi@yourcompany"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            required
-          />
+          <div className="relative">
+            <UserRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="identifier"
+              className="pl-10"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="ravi@yourcompany"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              required
+            />
+          </div>
         </div>
         {!forgot ? (
           <div className="space-y-2">
             <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+            <div className="relative">
+              <Lock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="password"
+                type="password"
+                className="pl-10"
+                placeholder="Password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
           </div>
-        ) : null}
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Enter your admin email above and we&apos;ll send a reset link. Other users: ask your
+            Admin to reset your password.
+          </p>
+        )}
+        <div className="flex justify-end text-sm">
+          <button
+            type="button"
+            className="text-muted-foreground hover:text-foreground"
+            onClick={() => setForgot((f) => !f)}
+          >
+            {forgot ? "Back to sign in" : "Forgot password?"}
+          </button>
+        </div>
         {forgot ? (
-          <Button type="button" className="w-full" onClick={() => void sendReset()}>
+          <Button type="button" className="w-full rounded-full" onClick={() => void sendReset()}>
+            <KeyRound className="size-4" />
             Email me a reset link
           </Button>
         ) : (
-          <Button type="submit" className="w-full" disabled={busy}>
+          <Button type="submit" className="w-full gap-2 rounded-full" disabled={busy}>
             {busy ? "Signing in…" : "Sign in"}
+            {busy ? null : (
+              <span className="flex size-5 items-center justify-center rounded-full bg-white/25">
+                <ArrowRight className="size-3.5" />
+              </span>
+            )}
           </Button>
         )}
       </form>
-      <div className="flex justify-between text-sm">
-        <button
-          type="button"
-          className="text-muted-foreground hover:text-foreground"
-          onClick={() => setForgot((f) => !f)}
-        >
-          {forgot ? "Back to sign in" : "Forgot password?"}
-        </button>
+      <p className="text-center text-sm text-muted-foreground">
+        New to Nirvanta?{" "}
         <Link to="/signup" className="font-medium text-primary hover:underline">
           Register your company
         </Link>
-      </div>
+      </p>
     </AuthLayout>
   );
 }
