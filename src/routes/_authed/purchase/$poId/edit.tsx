@@ -8,7 +8,7 @@ import { usePo } from "@/lib/material-data";
 import { useMe, useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authed/purchase/$poId/edit")({
-  head: () => ({ meta: [{ title: "Edit PO · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Edit PO · Nirvanta" }] }),
   component: () => (
     <RequirePerm module="purchase">
       <EditPo />

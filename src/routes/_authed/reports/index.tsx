@@ -21,7 +21,7 @@ import { reportsFor, type ReportId } from "@/lib/domain/reports";
 import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authed/reports/")({
-  head: () => ({ meta: [{ title: "Reports · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Reports · Nirvanta" }] }),
   component: () => (
     <RequirePerm module="reports">
       <ReportsHome />

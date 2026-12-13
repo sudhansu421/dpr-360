@@ -27,7 +27,7 @@ import type { Tone } from "@/lib/domain/purchase";
 import { useBudget } from "@/lib/finance-data";
 
 export const Route = createFileRoute("/_authed/budget")({
-  head: () => ({ meta: [{ title: "Budget · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Budget · Nirvanta" }] }),
   component: () => (
     <RequirePerm module="budget">
       <ProjectRequired>{(project) => <BudgetPage project={project} />}</ProjectRequired>

@@ -13,7 +13,7 @@ import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Sign in · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Sign in · Nirvanta" }] }),
   component: LoginPage,
 });
 

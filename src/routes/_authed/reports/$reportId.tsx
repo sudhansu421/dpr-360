@@ -35,7 +35,7 @@ export const Route = createFileRoute("/_authed/reports/$reportId")({
   head: ({ params }) => ({
     meta: [
       {
-        title: `${isReportId(params.reportId) ? reportDef(params.reportId).title : "Report"} · DPR 360`,
+        title: `${isReportId(params.reportId) ? reportDef(params.reportId).title : "Report"} · Nirvanta`,
       },
     ],
   }),

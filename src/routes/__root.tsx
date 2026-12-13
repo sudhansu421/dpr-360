@@ -82,13 +82,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "DPR 360" },
+      { title: "Nirvanta" },
       {
         name: "description",
         content:
           "Daily progress reports, labour, material and site accounts for construction companies.",
       },
-      { property: "og:title", content: "DPR 360" },
+      { property: "og:title", content: "Nirvanta" },
       {
         property: "og:description",
         content:
@@ -99,7 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#cd5811" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "DPR 360" },
+      { name: "apple-mobile-web-app-title", content: "Nirvanta" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
     ],
     links: [

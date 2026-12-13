@@ -40,7 +40,7 @@ import { invalidateMaterial, usePo } from "@/lib/material-data";
 import { useMe, useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authed/purchase/$poId/")({
-  head: () => ({ meta: [{ title: "Purchase order · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Purchase order · Nirvanta" }] }),
   component: () => (
     <RequirePerm module="purchase">
       <PoView />

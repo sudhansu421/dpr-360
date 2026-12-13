@@ -14,7 +14,7 @@ const TABS = ["stock", "requests", "receipts", "issues"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authed/material")({
-  head: () => ({ meta: [{ title: "Material · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Material · Nirvanta" }] }),
   validateSearch: (search: Record<string, unknown>): { tab?: Tab; po?: string } => {
     const tab = search["tab"];
     const po = search["po"];

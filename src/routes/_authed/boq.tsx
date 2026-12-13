@@ -60,7 +60,7 @@ import { siteKeys, useBoq, type BoqProgressRow } from "@/lib/site-data";
 import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authed/boq")({
-  head: () => ({ meta: [{ title: "BOQ · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "BOQ · Nirvanta" }] }),
   component: () => (
     <RequirePerm module="budget">
       <ProjectRequired>{(project) => <BoqPage project={project} />}</ProjectRequired>

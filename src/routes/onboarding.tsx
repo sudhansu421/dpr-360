@@ -19,7 +19,7 @@ import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/onboarding")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Set up your organisation · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Set up your organisation · Nirvanta" }] }),
   component: OnboardingPage,
 });
 

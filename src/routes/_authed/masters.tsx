@@ -14,7 +14,7 @@ const TABS = ["projects", "vendors", "customers", "materials", "employees", "hea
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authed/masters")({
-  head: () => ({ meta: [{ title: "Masters · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Masters · Nirvanta" }] }),
   validateSearch: (search: Record<string, unknown>): { tab?: Tab } => {
     const tab = search["tab"];
     return typeof tab === "string" && (TABS as readonly string[]).includes(tab)

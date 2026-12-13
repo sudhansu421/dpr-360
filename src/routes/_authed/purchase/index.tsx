@@ -25,7 +25,7 @@ import { usePos } from "@/lib/material-data";
 import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authed/purchase/")({
-  head: () => ({ meta: [{ title: "Purchase · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Purchase · Nirvanta" }] }),
   component: () => (
     <RequirePerm module="purchase">
       <ProjectRequired>{(project) => <PurchasePage project={project} />}</ProjectRequired>

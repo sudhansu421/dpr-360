@@ -12,7 +12,7 @@ import { friendlyError } from "@/lib/domain/errors";
 
 export const Route = createFileRoute("/signup")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Register your company · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Register your company · Nirvanta" }] }),
   component: SignupPage,
 });
 

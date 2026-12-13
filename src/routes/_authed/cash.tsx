@@ -86,7 +86,7 @@ import { useMe, useSession } from "@/lib/session";
 import { useBoq, useToday, useWorkers } from "@/lib/site-data";
 
 export const Route = createFileRoute("/_authed/cash")({
-  head: () => ({ meta: [{ title: "Cash book · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Cash book · Nirvanta" }] }),
   component: () => (
     <RequirePerm module="cash">
       <ProjectRequired>{(project) => <CashPage project={project} />}</ProjectRequired>
