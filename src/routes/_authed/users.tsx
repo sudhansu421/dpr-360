@@ -789,8 +789,9 @@ function RoleEditor({
               <tr key={m} className="border-b last:border-0">
                 <td className="py-2 pr-4">{MODULES[m].label}</td>
                 {ACTION_KEYS.map((a) => {
-                  const supported = MODULES[m].actions.includes(a);
-                  const checked = role.is_locked ? supported : (perms[m] ?? "").includes(a);
+                  // The Admin role has every action on every module, so all its boxes are ticked.
+                  const supported = role.is_locked || MODULES[m].actions.includes(a);
+                  const checked = role.is_locked || (perms[m] ?? "").includes(a);
                   return (
                     <td key={a} className="px-2 py-2 text-center">
                       {supported ? (
