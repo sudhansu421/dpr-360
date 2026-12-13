@@ -2,7 +2,8 @@ import { useRouterState } from "@tanstack/react-router";
 import {
   Bell,
   ChevronDown,
-  Grip,
+  LayoutGrid,
+  MapPin,
   Home,
   KeyRound,
   LogOut,
@@ -96,7 +97,7 @@ function CountBadge({ n, className = "" }: { n: number; className?: string }) {
   );
 }
 
-/** Horizontal module menu: one dropdown per module, like an ERP's top navigation. */
+/** Module bar: one pill per module; each opens a panel of its screens and "new" actions. */
 function ModuleMenu({
   modules,
   active,
@@ -111,11 +112,11 @@ function ModuleMenu({
   approvals: number;
 }) {
   const base =
-    "flex h-11 shrink-0 items-center gap-1 whitespace-nowrap border-b-2 px-3 text-sm transition-colors";
-  const on = "border-primary font-medium text-foreground";
-  const off = "border-transparent text-muted-foreground hover:text-foreground";
+    "flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm outline-none transition-colors";
+  const on = "bg-white font-medium text-sidebar shadow-sm [&>svg:first-child]:text-primary";
+  const off = "text-sidebar-foreground/75 hover:bg-white/10 hover:text-sidebar-foreground";
   return (
-    <nav className="no-scrollbar flex min-w-0 flex-1 items-stretch overflow-x-auto">
+    <nav className="no-scrollbar flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-2">
       {modules.map((m) => {
         const isActive = m.key === active;
         if (m.single) {
@@ -123,8 +124,9 @@ function ModuleMenu({
           if (!page) return null;
           return (
             <PageLink key={m.key} page={page} className={`${base} ${isActive ? on : off}`}>
+              <m.icon className="size-4" />
               {m.label}
-              {m.key === "approvals" ? <CountBadge n={approvals} className="ml-1" /> : null}
+              {m.key === "approvals" ? <CountBadge n={approvals} /> : null}
             </PageLink>
           );
         }
@@ -132,34 +134,59 @@ function ModuleMenu({
         const creates = m.pages.filter((p) => p.create);
         return (
           <DropdownMenu key={m.key} modal={false}>
-            <DropdownMenuTrigger className={`${base} outline-none ${isActive ? on : off}`}>
+            <DropdownMenuTrigger className={`${base} ${isActive ? on : off}`}>
+              <m.icon className="size-4" />
               {m.label}
               <ChevronDown className="size-3.5 opacity-60" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="max-h-[70vh] w-64 overflow-y-auto">
-              <DropdownMenuLabel className="text-xs font-normal uppercase tracking-wide text-muted-foreground">
+            <DropdownMenuContent
+              align="start"
+              sideOffset={8}
+              className="max-h-[75vh] w-[min(30rem,calc(100vw-1rem))] overflow-y-auto rounded-xl p-3"
+            >
+              <div className="mb-2 flex items-center gap-2 px-1 text-sm font-semibold">
+                <span className="flex size-7 items-center justify-center rounded-lg bg-sidebar text-sidebar-foreground">
+                  <m.icon className="size-4" />
+                </span>
                 {m.label}
-              </DropdownMenuLabel>
-              {lists.map((p) => (
-                <DropdownMenuItem key={p.key} asChild>
-                  <PageLink
-                    page={p}
-                    className={isPageActive(p, pathname, tab) ? "font-medium text-primary" : ""}
-                  >
-                    <p.icon className="mr-2 size-4 opacity-70" />
-                    {p.label}
-                  </PageLink>
-                </DropdownMenuItem>
-              ))}
-              {creates.length > 0 ? <DropdownMenuSeparator /> : null}
-              {creates.map((p) => (
-                <DropdownMenuItem key={p.key} asChild>
-                  <PageLink page={p} className="text-primary">
-                    <Plus className="mr-2 size-4" />
-                    {p.label}
-                  </PageLink>
-                </DropdownMenuItem>
-              ))}
+              </div>
+              <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                {lists.map((p) => {
+                  const here = isPageActive(p, pathname, tab);
+                  return (
+                    <DropdownMenuItem key={p.key} asChild className="rounded-lg p-0">
+                      <PageLink
+                        page={p}
+                        className={`flex items-center gap-2.5 px-2 py-2 ${here ? "bg-primary/10 font-medium" : ""}`}
+                      >
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                          <p.icon className="size-4" />
+                        </span>
+                        <span className="truncate">{p.label}</span>
+                      </PageLink>
+                    </DropdownMenuItem>
+                  );
+                })}
+              </div>
+              {creates.length > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
+                  {creates.map((p) => (
+                    <DropdownMenuItem
+                      key={p.key}
+                      asChild
+                      className="rounded-full p-0 focus:bg-transparent"
+                    >
+                      <PageLink
+                        page={p}
+                        className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                      >
+                        <Plus className="size-3.5" />
+                        {p.label}
+                      </PageLink>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
         );
@@ -168,7 +195,7 @@ function ModuleMenu({
   );
 }
 
-/** The row of links under the module menu: the pages of the module you are in. */
+/** Chips under the module bar: the screens of the module you are in. */
 function QuickLinks({
   modules,
   active,
@@ -183,22 +210,26 @@ function QuickLinks({
   const mod = modules.find((m) => m.key === active);
   const pages =
     !mod || mod.single
-      ? // On Home and Approvals, show the first screen of every module as shortcuts.
+      ? // On Home and Approvals, show the main screens of every module as shortcuts.
         modules
           .filter((m) => !m.single)
           .flatMap((m) => m.pages.filter((p) => !p.create).slice(0, m.key === "reports" ? 1 : 2))
       : mod.pages;
   if (pages.length === 0) return null;
   return (
-    <div className="no-scrollbar flex items-center gap-5 overflow-x-auto px-4 py-2 text-sm md:px-6">
+    <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-4 py-2 md:px-0">
       {pages.map((p) => {
         const on = isPageActive(p, pathname, tab);
         return (
           <PageLink
             key={p.key}
             page={p}
-            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-primary hover:underline ${
-              on ? "font-semibold underline underline-offset-4" : ""
+            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1 text-[13px] transition-colors ${
+              on
+                ? "border-primary bg-primary font-medium text-primary-foreground"
+                : p.create
+                  ? "border-dashed border-primary/60 text-primary hover:bg-primary/5"
+                  : "bg-background text-foreground/80 hover:border-primary/50 hover:text-primary"
             }`}
           >
             {p.create ? <Plus className="size-3.5" /> : null}
@@ -235,7 +266,7 @@ function AllModulesPanel({
         <div className="flex items-center gap-3 bg-sidebar px-5 py-4 text-sidebar-foreground">
           <img src={logoUrl} alt="" className="size-8 rounded bg-white p-0.5" />
           <div className="min-w-0 leading-tight">
-            <SheetTitle className="text-base text-sidebar-foreground">All modules</SheetTitle>
+            <SheetTitle className="text-base text-sidebar-foreground">Modules</SheetTitle>
             <div className="truncate text-xs opacity-70">{me.org.name}</div>
           </div>
         </div>
@@ -285,9 +316,9 @@ function PageSearch({
   const openPage = useOpenPage();
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput placeholder="Tell me what you want to do…" />
+      <CommandInput placeholder="Search screens and actions…" />
       <CommandList>
-        <CommandEmpty>No page matches.</CommandEmpty>
+        <CommandEmpty>No screen matches.</CommandEmpty>
         {modules.map((m) => (
           <CommandGroup key={m.key} heading={m.label}>
             {m.pages.map((p: NavPage) => (
@@ -336,42 +367,48 @@ export function AppShell({ children }: { children: ReactNode }) {
   const approvalPage = modules.find((m) => m.key === "approvals")?.pages[0];
 
   const iconBtn =
-    "relative flex size-9 items-center justify-center rounded-md text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-foreground";
+    "relative flex size-9 items-center justify-center rounded-full text-sidebar-foreground/85 hover:bg-white/10 hover:text-sidebar-foreground";
 
   return (
     <div className="min-h-screen bg-muted/30 print:bg-white">
       <header className="z-30 max-md:contents md:sticky md:top-0 print:hidden">
-        {/* Top bar */}
-        <div className="sticky top-0 z-30 flex h-12 items-center gap-1 bg-sidebar px-2 text-sidebar-foreground md:px-3">
-          <button className={iconBtn} onClick={() => setWaffleOpen(true)} aria-label="All modules">
-            <Grip className="size-5" />
+        {/* Brand bar */}
+        <div className="sticky top-0 z-30 flex h-14 items-center gap-1.5 bg-sidebar px-2 text-sidebar-foreground md:px-4">
+          <button
+            className="flex h-9 items-center gap-2 rounded-lg border border-white/15 px-2.5 text-sm hover:bg-white/10"
+            onClick={() => setWaffleOpen(true)}
+            aria-label="Modules"
+          >
+            <LayoutGrid className="size-4" />
+            <span className="hidden sm:inline">Modules</span>
           </button>
           <PageLink
             page={HOME_PAGE}
-            className="ml-1 flex min-w-0 items-center gap-2 rounded-md px-1 py-1"
+            className="ml-1 flex min-w-0 items-center gap-2.5 rounded-md px-1"
           >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded bg-white p-0.5">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white p-1">
               <img src={logoUrl} alt="Nirvanta logo" className="size-full object-contain" />
             </span>
-            <span className="font-semibold tracking-tight">Nirvanta</span>
+            <span className="min-w-0 leading-tight">
+              <span className="block font-semibold tracking-tight">Nirvanta</span>
+              <span className="hidden max-w-[16rem] truncate text-xs text-sidebar-foreground/60 sm:block">
+                {me.org.name}
+              </span>
+            </span>
           </PageLink>
-          <span className="mx-2 hidden h-5 w-px bg-sidebar-border sm:block" />
-          <span className="hidden min-w-0 truncate text-sm text-sidebar-foreground/80 sm:block">
-            {me.org.name}
-          </span>
           <div className="flex-1" />
           <button
             onClick={() => setSearchOpen(true)}
-            className="hidden h-8 items-center gap-2 rounded-md bg-sidebar-accent px-3 text-sm text-sidebar-foreground/70 hover:text-sidebar-foreground lg:flex"
+            className="hidden h-9 w-72 items-center gap-2 rounded-full bg-white/10 px-4 text-sm text-sidebar-foreground/65 hover:bg-white/15 hover:text-sidebar-foreground lg:flex"
           >
             <Search className="size-4" />
-            <span className="whitespace-nowrap text-left">Tell me what you want to do</span>
-            <kbd className="rounded border border-sidebar-border px-1 text-[10px]">Ctrl K</kbd>
+            <span className="flex-1 text-left">Search screens…</span>
+            <kbd className="rounded bg-white/10 px-1.5 text-[10px]">Ctrl K</kbd>
           </button>
           <button
             className={`${iconBtn} lg:hidden`}
             onClick={() => setSearchOpen(true)}
-            aria-label="Search pages"
+            aria-label="Search screens"
           >
             <Search className="size-5" />
           </button>
@@ -385,11 +422,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                className="ml-1 flex items-center gap-2 rounded-full p-0.5 hover:bg-sidebar-accent"
+                className="ml-1 flex items-center gap-2 rounded-full p-0.5 pr-1 hover:bg-white/10 md:pr-3"
                 aria-label="Account menu"
               >
-                <span className="flex size-8 items-center justify-center rounded-full border border-sidebar-foreground/40 text-xs font-semibold">
+                <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
                   {initials(me.profile.full_name)}
+                </span>
+                <span className="hidden text-left text-xs leading-tight md:block">
+                  <span className="block font-medium">{me.profile.full_name}</span>
+                  <span className="block text-sidebar-foreground/60">{me.role.name}</span>
                 </span>
               </button>
             </DropdownMenuTrigger>
@@ -417,26 +458,28 @@ export function AppShell({ children }: { children: ReactNode }) {
           </DropdownMenu>
         </div>
 
-        {/* Project + module menu */}
-        <div className="border-b bg-background">
-          <div className="flex flex-col md:flex-row md:items-center md:gap-3 md:px-3">
-            <ProjectSwitcher className="w-auto px-4 pt-2 md:w-60 md:shrink-0 md:px-0 md:pt-0" />
-            <span className="hidden h-6 w-px bg-border md:block" />
-            <div className="min-w-0 flex-1 px-1 md:px-0">
-              <ModuleMenu
-                modules={modules}
-                active={active}
-                pathname={pathname}
-                tab={tab}
-                approvals={approvals.total}
-              />
-            </div>
-          </div>
+        {/* Module bar */}
+        <div className="border-t border-white/10 bg-sidebar px-2 md:px-4">
+          <ModuleMenu
+            modules={modules}
+            active={active}
+            pathname={pathname}
+            tab={tab}
+            approvals={approvals.total}
+          />
         </div>
+        <div className="h-[3px] bg-gradient-to-r from-primary via-amber-400 to-primary" />
 
-        {/* Quick links for the module you are in */}
-        <div className="border-b bg-background/95 backdrop-blur">
-          <QuickLinks modules={modules} active={active} pathname={pathname} tab={tab} />
+        {/* Site + screens of the current module */}
+        <div className="border-b bg-background">
+          <div className="flex flex-col md:flex-row md:items-center md:gap-4 md:px-4">
+            <div className="flex items-center gap-2 px-4 pt-2 md:shrink-0 md:px-0 md:pt-0">
+              <MapPin className="size-4 shrink-0 text-primary" />
+              <ProjectSwitcher className="min-w-0 flex-1 md:w-56" />
+            </div>
+            <span className="hidden h-6 w-px bg-border md:block" />
+            <QuickLinks modules={modules} active={active} pathname={pathname} tab={tab} />
+          </div>
         </div>
       </header>
 
