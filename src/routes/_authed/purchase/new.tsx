@@ -8,7 +8,7 @@ import type { Project } from "@/lib/current-project";
 import { useMe, useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authed/purchase/new")({
-  head: () => ({ meta: [{ title: "New PO · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "New PO · Nirvanta" }] }),
   validateSearch: (search: Record<string, unknown>): { mr?: string } => {
     const mr = search["mr"];
     return typeof mr === "string" && mr ? { mr } : {};

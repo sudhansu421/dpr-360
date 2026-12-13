@@ -29,7 +29,7 @@ import { useSession } from "@/lib/session";
 import { siteKeys, usePendingDprs } from "@/lib/site-data";
 
 export const Route = createFileRoute("/_authed/approvals")({
-  head: () => ({ meta: [{ title: "Approvals · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Approvals · Nirvanta" }] }),
   component: Approvals,
 });
 

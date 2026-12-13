@@ -38,7 +38,7 @@ function AuthedLayout() {
         <p className="text-sm text-muted-foreground">
           {me.blocked === "inactive"
             ? "Ask your Admin to activate your account."
-            : "Contact DPR 360 support to restore access."}
+            : "Contact Nirvanta support to restore access."}
         </p>
         <Button variant="outline" onClick={() => void signOut()}>
           Sign out

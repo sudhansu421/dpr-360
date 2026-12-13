@@ -11,7 +11,7 @@ import { useMe } from "@/lib/session";
 import { useToday } from "@/lib/site-data";
 
 export const Route = createFileRoute("/_authed/dpr/new")({
-  head: () => ({ meta: [{ title: "New DPR · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "New DPR · Nirvanta" }] }),
   validateSearch: (search: Record<string, unknown>): { date?: string } => {
     const date = search["date"];
     return typeof date === "string" && isIsoDate(date) ? { date } : {};

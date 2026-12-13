@@ -75,7 +75,7 @@ import {
 } from "@/lib/site-data";
 
 export const Route = createFileRoute("/_authed/labour")({
-  head: () => ({ meta: [{ title: "Labour · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Labour · Nirvanta" }] }),
   component: () => (
     <RequirePerm module="labour">
       <ProjectRequired>{(project) => <LabourPage project={project} />}</ProjectRequired>

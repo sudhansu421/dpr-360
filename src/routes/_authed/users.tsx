@@ -54,7 +54,7 @@ import { createOrgUser, resetUserPassword, setUserActive } from "@/lib/api/users
 import { useMe, useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authed/users")({
-  head: () => ({ meta: [{ title: "Users & Access · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Users & Access · Nirvanta" }] }),
   component: () => (
     <RequirePerm module="users">
       <UsersPage />

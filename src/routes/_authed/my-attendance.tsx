@@ -17,7 +17,7 @@ import { useMe } from "@/lib/session";
 import { useToday } from "@/lib/site-data";
 
 export const Route = createFileRoute("/_authed/my-attendance")({
-  head: () => ({ meta: [{ title: "My attendance · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "My attendance · Nirvanta" }] }),
   component: () => (
     <RequirePerm module="myatt">
       <MyAttendance />

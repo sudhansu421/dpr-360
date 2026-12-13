@@ -16,11 +16,11 @@ export function InstallCard() {
       </CardHeader>
       <CardContent className="space-y-2 text-sm">
         {state === "installed" ? (
-          <p>DPR 360 is installed on this device. Open it from the home screen.</p>
+          <p>Nirvanta is installed on this device. Open it from the home screen.</p>
         ) : state === "can-prompt" ? (
           <>
             <p className="text-muted-foreground">
-              Put DPR 360 on the home screen so site staff open it like any other app.
+              Put Nirvanta on the home screen so site staff open it like any other app.
             </p>
             <Button size="sm" onClick={() => void promptInstall()}>
               Install app

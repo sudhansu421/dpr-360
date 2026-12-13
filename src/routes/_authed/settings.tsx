@@ -26,7 +26,7 @@ import { orgSettingsSchema, TIME_ZONES, type OrgSettingsInput } from "@/lib/doma
 import { useMe, useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authed/settings")({
-  head: () => ({ meta: [{ title: "Settings · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Settings · Nirvanta" }] }),
   component: () => (
     <RequirePerm module="settings">
       <SettingsPage />

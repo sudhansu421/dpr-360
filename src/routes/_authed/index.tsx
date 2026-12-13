@@ -41,7 +41,7 @@ import { useCurrentProject } from "@/lib/current-project";
 import { useMe, useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_authed/")({
-  head: () => ({ meta: [{ title: "Dashboard · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Dashboard · Nirvanta" }] }),
   component: Dashboard,
 });
 

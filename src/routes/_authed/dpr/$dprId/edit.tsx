@@ -10,7 +10,7 @@ import { useMe, useSession } from "@/lib/session";
 import { useDpr, type DprDetail } from "@/lib/site-data";
 
 export const Route = createFileRoute("/_authed/dpr/$dprId/edit")({
-  head: () => ({ meta: [{ title: "Edit DPR · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Edit DPR · Nirvanta" }] }),
   component: () => (
     <RequirePerm module="dpr">
       <EditDpr />

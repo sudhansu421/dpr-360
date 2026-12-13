@@ -13,7 +13,7 @@ const TABS = ["dues", "bills", "payments"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authed/payments")({
-  head: () => ({ meta: [{ title: "Bills & payments · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Bills & payments · Nirvanta" }] }),
   validateSearch: (search: Record<string, unknown>): { tab?: Tab } => {
     const tab = search["tab"];
     return typeof tab === "string" && (TABS as readonly string[]).includes(tab)

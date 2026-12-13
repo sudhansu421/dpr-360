@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
+import logoUrl from "@/assets/nirvanta-logo.png";
 
 export function BrandMark({ className = "" }: { className?: string }) {
   return (
     <div className={`flex items-center gap-2.5 ${className}`}>
-      <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
-        360
+      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white p-1 shadow-sm">
+        <img src={logoUrl} alt="Nirvanta logo" className="size-full object-contain" />
       </div>
       <div className="leading-tight">
-        <div className="font-semibold">DPR 360</div>
+        <div className="font-semibold">Nirvanta</div>
         <div className="text-xs opacity-70">Construction site management</div>
       </div>
     </div>
@@ -41,7 +42,7 @@ export function AuthLayout({
             <li>Progress and budget tracked against your BOQ</li>
           </ul>
         </div>
-        <p className="text-xs text-sidebar-foreground/50">© {new Date().getFullYear()} DPR 360</p>
+        <p className="text-xs text-sidebar-foreground/50">© {new Date().getFullYear()} Nirvanta</p>
       </aside>
       <main className="flex items-center justify-center p-6">
         <div className="w-full max-w-sm space-y-6">

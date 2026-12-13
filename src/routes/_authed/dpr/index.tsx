@@ -22,7 +22,7 @@ import { useSession } from "@/lib/session";
 import { useDprs, useToday } from "@/lib/site-data";
 
 export const Route = createFileRoute("/_authed/dpr/")({
-  head: () => ({ meta: [{ title: "Daily progress · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Daily progress · Nirvanta" }] }),
   component: () => (
     <RequirePerm module="dpr">
       <ProjectRequired>{(project) => <DprList project={project} />}</ProjectRequired>

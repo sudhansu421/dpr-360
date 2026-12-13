@@ -12,7 +12,7 @@ import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Set a new password · DPR 360" }] }),
+  head: () => ({ meta: [{ title: "Set a new password · Nirvanta" }] }),
   component: ResetPasswordPage,
 });
 
