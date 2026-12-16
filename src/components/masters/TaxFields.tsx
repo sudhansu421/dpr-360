@@ -20,6 +20,8 @@ export interface TaxFieldValues {
 export function useTaxIdChecks(
   form: TaxFieldValues,
   saved: { gstin: string | null; pan: string | null; state_id: string | null } | null,
+  /** Name of another record of the same kind with this GSTIN, if any. */
+  gstinTakenBy?: (gstin: string) => string | undefined,
 ) {
   const { codeOf, states } = useStateCodeOf();
   const [tried, setTried] = useState(false);
@@ -31,10 +33,11 @@ export function useTaxIdChecks(
         saved
           ? { gstin: saved.gstin ?? "", pan: saved.pan ?? "", stateId: saved.state_id ?? "" }
           : undefined,
+        gstinTakenBy,
       ),
     // codeOf is rebuilt each render; the states list is what it reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [form.gstin, form.pan, form.state_id, saved, states],
+    [form.gstin, form.pan, form.state_id, saved, states, gstinTakenBy],
   );
   const { stateId: _stateId, ...formatErrors } = problems.errors;
   const shown: TaxIdProblems = tried ? problems : { ...problems, errors: formatErrors };

@@ -54,6 +54,7 @@ const MESSAGES: Record<string, string> = {
   pan_gstin_mismatch: "The PAN must be the same as characters 3 to 12 of the GSTIN.",
   state_gstin_mismatch: "The GSTIN's first two digits must be the GST code of the selected state.",
   state_required: "Pick a state.",
+  duplicate_gstin: "Another record already has this GSTIN.",
   state_in_use: "Vendors or customers use this state, so its GST code can't change.",
   "Invalid login credentials": "Wrong login or password.",
   "Email not confirmed": "Verify your email address first, using the link we sent you.",
@@ -73,6 +74,7 @@ export function friendlyError(
   if (!error) return fallback;
   const e = (typeof error === "object" ? error : { message: String(error) }) as ErrorLike;
   const message = typeof e.message === "string" ? e.message : "";
+  if (message === "duplicate_gstin" && typeof e.hint === "string" && e.hint) return e.hint;
   const known = message ? MESSAGES[message] : undefined;
   if (known) return known;
   if (e.code === "42501" || /row-level security|permission denied/i.test(message))

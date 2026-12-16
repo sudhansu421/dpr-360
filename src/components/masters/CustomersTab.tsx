@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { TaxFields, useTaxIdChecks } from "@/components/masters/TaxFields";
@@ -29,7 +29,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/domain/errors";
-import { taxIdFlag } from "@/lib/domain/gst";
+import { gstinOwners, taxIdFlag } from "@/lib/domain/gst";
 import {
   customerRow,
   customerSchema,
@@ -44,6 +44,7 @@ import { useSession } from "@/lib/session";
 export function CustomersTab() {
   const { can } = useSession();
   const customers = useCustomers({ includeInactive: true });
+  const takenBy = useMemo(() => gstinOwners(customers.data), [customers.data]);
   const { codeOf, stateOf } = useStateCodeOf();
   const [editing, setEditing] = useState<Customer | "new" | null>(null);
   const [search, setSearch] = useState("");
@@ -111,7 +112,7 @@ export function CustomersTab() {
                     <TaxCell
                       gstin={c.gstin}
                       state={stateOf(c.state_id)}
-                      flag={taxIdFlag(c, codeOf)}
+                      flag={taxIdFlag(c, codeOf, (g) => takenBy(g, c.id))}
                     />
                   </TableCell>
                   <TableCell>
@@ -179,7 +180,9 @@ export function CustomerDialog({
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof CustomerForm>(k: K, v: CustomerForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
-  const tax = useTaxIdChecks(form, customer);
+  const all = useCustomers({ includeInactive: true });
+  const takenBy = useMemo(() => gstinOwners(all.data, customer?.id), [all.data, customer]);
+  const tax = useTaxIdChecks(form, customer, takenBy);
 
   const save = useMutation({
     mutationFn: async () => {

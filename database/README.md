@@ -15,6 +15,7 @@ applied once, in order, as one migration (applied directly to Supabase so far).
 | `phase-7-remove-audit-log.sql` | Removes the audit log completely: drops every audit trigger, the Audit right from all roles and the permission list, `tg_audit()`, `write_audit()` and the `audit_log` table (**deletes all audit history**). `create_organization()`, `record_login()` and `seed_default_roles()` re-created without audit writes |
 | `phase-8-cloudinary-images.sql` | New DPR photos and company logos go to Cloudinary and are stored as `cloudinary:<public_id>`. Widens `dpr_photos.photo_path_matches` and `org_settings.logo_path_in_org_folder` so a Cloudinary ref must sit in `nirvanta/<org_id>/dpr/<project_id>/<dpr_id>/` or `nirvanta/<org_id>/logo/`. Older Supabase Storage paths still pass |
 | `phase-9-gst-states.sql` | State master (`states`: name, GST state code, short code, union territory flag; 38 Indian states / UTs seeded per org), a required State on vendors and customers (filled from the GSTIN for existing rows), and GSTIN / PAN checks to the GST portal format incl. the check character, PAN inside the GSTIN and state code match (`is_valid_gstin`, `is_valid_pan`, `tg_check_tax_ids`) |
+| `phase-10-unique-gstin.sql` | No two vendors (or two customers) of an org may share a GSTIN (`tg_unique_gstin`, checked when a GSTIN is added or changed). Several may share a PAN with different GSTINs; a vendor and a customer may share a GSTIN |
 
 ## Phase 2 rules worth knowing
 
@@ -248,4 +249,10 @@ psql -d dpr360_test9 -v ON_ERROR_STOP=1 \
   -f database/phase-9-gst-states.sql \
   -f database/tests/phase-9-gst-states.test.sql
 # last line printed: ALL PHASE 9 TESTS PASSED
+
+# Phase 10: same database, then
+psql -d dpr360_test9 -v ON_ERROR_STOP=1 \
+  -f database/phase-10-unique-gstin.sql \
+  -f database/tests/phase-10-unique-gstin.test.sql
+# last line printed: ALL PHASE 10 TESTS PASSED
 ```
