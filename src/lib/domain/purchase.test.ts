@@ -95,6 +95,7 @@ describe("parties", () => {
       email: "",
       gstin: "21abcde1234f1z5",
       pan: "abcde1234f",
+      state_id: "8d6c1a7e-3f5b-4c2d-9e1a-2b3c4d5e6f70",
       address: "",
     });
     expect(partyRow(parsed)).toMatchObject({
@@ -103,15 +104,16 @@ describe("parties", () => {
       phone: null,
     });
   });
-  it("rejects a malformed GSTIN", () => {
+  it("needs a state", () => {
     const r = partySchema.safeParse({
       name: "X Traders",
       kind: "supplier",
       contact: "",
       phone: "",
       email: "",
-      gstin: "21ABC",
+      gstin: "",
       pan: "",
+      state_id: "",
       address: "",
     });
     expect(r.success).toBe(false);

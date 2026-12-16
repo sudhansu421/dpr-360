@@ -25,6 +25,7 @@ export const emptyCustomer: CustomerForm = {
   email: "",
   gstin: "",
   pan: "",
+  state_id: "",
   address: "",
 };
 
@@ -36,6 +37,7 @@ export function customerRow(values: z.output<typeof customerSchema>) {
     email: n(values.email),
     gstin: n(values.gstin),
     pan: n(values.pan),
+    state_id: values.state_id,
     address: n(values.address),
   };
 }
@@ -167,3 +169,28 @@ export const emptyHead: HeadForm = { name: "", kind: "expense" };
 export function headKindFor(cashKind: "in" | "out"): HeadKind {
   return cashKind === "in" ? "income" : "expense";
 }
+
+// ---------------------------------------------------------------------------
+// States (GST state codes; vendors and customers pick theirs from here)
+// ---------------------------------------------------------------------------
+
+export const stateSchema = z.object({
+  name: z.string().trim().min(2, "At least 2 characters").max(60, "Too long"),
+  gst_code: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{2}$/, "GST state code is 2 digits, like 21"),
+  short_code: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .pipe(z.string().regex(/^[A-Z]{2,5}$/, "Short code is 2 to 5 letters, like OD")),
+  is_union_territory: z.boolean(),
+});
+export type StateForm = z.input<typeof stateSchema>;
+export const emptyState: StateForm = {
+  name: "",
+  gst_code: "",
+  short_code: "",
+  is_union_territory: false,
+};
