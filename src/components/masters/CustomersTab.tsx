@@ -3,6 +3,8 @@ import { Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { TaxFields, useTaxIdChecks } from "@/components/masters/TaxFields";
+import { TaxCell } from "@/components/purchase/SuppliersTab";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -27,13 +29,14 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/domain/errors";
+import { taxIdFlag } from "@/lib/domain/gst";
 import {
   customerRow,
   customerSchema,
   emptyCustomer,
   type CustomerForm,
 } from "@/lib/domain/masters";
-import { masterKeys, useCustomers, type Customer } from "@/lib/master-data";
+import { masterKeys, useCustomers, useStateCodeOf, type Customer } from "@/lib/master-data";
 import { PROJECTS_QUERY_KEY } from "@/lib/current-project";
 import { useSession } from "@/lib/session";
 
@@ -41,6 +44,7 @@ import { useSession } from "@/lib/session";
 export function CustomersTab() {
   const { can } = useSession();
   const customers = useCustomers({ includeInactive: true });
+  const { codeOf, stateOf } = useStateCodeOf();
   const [editing, setEditing] = useState<Customer | "new" | null>(null);
   const [search, setSearch] = useState("");
   const q = search.trim().toLowerCase();
@@ -49,6 +53,7 @@ export function CustomersTab() {
       !q ||
       c.name.toLowerCase().includes(q) ||
       (c.gstin ?? "").toLowerCase().includes(q) ||
+      (stateOf(c.state_id)?.name ?? "").toLowerCase().includes(q) ||
       (c.phone ?? "").includes(q),
   );
 
@@ -57,7 +62,7 @@ export function CustomersTab() {
       <div className="flex flex-wrap items-center gap-3">
         <Input
           className="max-w-xs"
-          placeholder="Search name, GSTIN or phone"
+          placeholder="Search name, GSTIN, state or phone"
           aria-label="Search customers"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -74,7 +79,7 @@ export function CustomersTab() {
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
-              <TableHead className="hidden md:table-cell">GSTIN</TableHead>
+              <TableHead className="hidden md:table-cell">GSTIN / State</TableHead>
               <TableHead>Contact</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="w-12" />
@@ -102,8 +107,12 @@ export function CustomersTab() {
                       </div>
                     ) : null}
                   </TableCell>
-                  <TableCell className="hidden font-mono text-xs md:table-cell">
-                    {c.gstin ?? "—"}
+                  <TableCell className="hidden md:table-cell">
+                    <TaxCell
+                      gstin={c.gstin}
+                      state={stateOf(c.state_id)}
+                      flag={taxIdFlag(c, codeOf)}
+                    />
                   </TableCell>
                   <TableCell>
                     <div>{c.contact ?? ""}</div>
@@ -161,6 +170,7 @@ export function CustomerDialog({
           email: customer.email ?? "",
           gstin: customer.gstin ?? "",
           pan: customer.pan ?? "",
+          state_id: customer.state_id ?? "",
           address: customer.address ?? "",
         }
       : emptyCustomer,
@@ -169,9 +179,11 @@ export function CustomerDialog({
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof CustomerForm>(k: K, v: CustomerForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
+  const tax = useTaxIdChecks(form, customer);
 
   const save = useMutation({
     mutationFn: async () => {
+      if (tax.firstError) throw new Error(tax.firstError);
       const parsed = customerSchema.safeParse(form);
       if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Check the form.");
       const values = customerRow(parsed.data);
@@ -228,6 +240,7 @@ export function CustomerDialog({
           onSubmit={(e) => {
             e.preventDefault();
             setError(null);
+            tax.markTried();
             save.mutate();
           }}
         >
@@ -238,8 +251,13 @@ export function CustomerDialog({
             {text("contact", "Contact person", { maxLength: 120 })}
             {text("phone", "Phone", { inputMode: "tel" })}
             {text("email", "Email", { type: "email" })}
-            {text("gstin", "GSTIN", { maxLength: 20, className: "uppercase" })}
-            {text("pan", "PAN", { maxLength: 12, className: "uppercase" })}
+            <TaxFields
+              idPrefix="cu"
+              value={form}
+              onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+              problems={tax.shown}
+              states={tax.states}
+            />
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="cu-address">Address</Label>
               <Textarea

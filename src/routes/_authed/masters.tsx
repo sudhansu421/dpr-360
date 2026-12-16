@@ -5,12 +5,21 @@ import { CustomersTab } from "@/components/masters/CustomersTab";
 import { EmployeesTab } from "@/components/masters/EmployeesTab";
 import { HeadsTab } from "@/components/masters/HeadsTab";
 import { ProjectsTab } from "@/components/masters/ProjectsTab";
+import { StatesTab } from "@/components/masters/StatesTab";
 import { MaterialsTab } from "@/components/material/MaterialsTab";
 import { SuppliersTab } from "@/components/purchase/SuppliersTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSession } from "@/lib/session";
 
-const TABS = ["projects", "vendors", "customers", "materials", "employees", "heads"] as const;
+const TABS = [
+  "projects",
+  "vendors",
+  "customers",
+  "materials",
+  "employees",
+  "heads",
+  "states",
+] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_authed/masters")({
@@ -43,7 +52,7 @@ function MastersPage() {
     <>
       <PageHeader
         title="Masters"
-        description="Keep projects, vendors, customers, materials, employees and expense heads here once. Every entry screen picks from these lists."
+        description="Keep projects, vendors, customers, materials, employees, expense heads and states here once. Every entry screen picks from these lists."
       />
       <Tabs
         value={!canMasters ? "projects" : !canProjects && tab === "projects" ? "vendors" : tab}
@@ -58,6 +67,7 @@ function MastersPage() {
               <TabsTrigger value="materials">Materials</TabsTrigger>
               <TabsTrigger value="employees">Employees</TabsTrigger>
               <TabsTrigger value="heads">Expense heads</TabsTrigger>
+              <TabsTrigger value="states">States</TabsTrigger>
             </>
           ) : null}
         </TabsList>
@@ -82,6 +92,9 @@ function MastersPage() {
             </TabsContent>
             <TabsContent value="heads" className="mt-4">
               <HeadsTab />
+            </TabsContent>
+            <TabsContent value="states" className="mt-4">
+              <StatesTab />
             </TabsContent>
           </>
         ) : null}

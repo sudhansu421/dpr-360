@@ -14,6 +14,7 @@ applied once, in order, as one migration (applied directly to Supabase so far).
 | `phase-6-masters.sql` | Masters: customers, employees, expense / income heads (17 defaults per org), a `masters` permission, id links replacing typed names (project client / engineer / PM, DPR prepared by, worker contractor, material issued to, cash category), payments to a vendor or an expense head |
 | `phase-7-remove-audit-log.sql` | Removes the audit log completely: drops every audit trigger, the Audit right from all roles and the permission list, `tg_audit()`, `write_audit()` and the `audit_log` table (**deletes all audit history**). `create_organization()`, `record_login()` and `seed_default_roles()` re-created without audit writes |
 | `phase-8-cloudinary-images.sql` | New DPR photos and company logos go to Cloudinary and are stored as `cloudinary:<public_id>`. Widens `dpr_photos.photo_path_matches` and `org_settings.logo_path_in_org_folder` so a Cloudinary ref must sit in `nirvanta/<org_id>/dpr/<project_id>/<dpr_id>/` or `nirvanta/<org_id>/logo/`. Older Supabase Storage paths still pass |
+| `phase-9-gst-states.sql` | State master (`states`: name, GST state code, short code, union territory flag; 38 Indian states / UTs seeded per org), a required State on vendors and customers (filled from the GSTIN for existing rows), and GSTIN / PAN checks to the GST portal format incl. the check character, PAN inside the GSTIN and state code match (`is_valid_gstin`, `is_valid_pan`, `tg_check_tax_ids`) |
 
 ## Phase 2 rules worth knowing
 
@@ -103,6 +104,16 @@ applied once, in order, as one migration (applied directly to Supabase so far).
   org, a supplier named as a worker's contractor becomes "both"), seeded default heads for
   every org (and for each new org via `org_settings`), and gave existing roles Masters view plus
   create / edit / delete where they could already manage suppliers or materials.
+
+## Phase 9 rules worth knowing
+
+- Each org has its own State master, seeded with every state and union territory (codes 01-38,
+  96 Other Country, 97 Other Territory) and kept in Masters with the Masters right. A state's
+  GST code can't change once a vendor or customer uses it; a used state can't be deleted.
+- A new vendor or customer needs a State. A valid GSTIN fills an empty PAN and State. The PAN
+  must equal characters 3-12 of the GSTIN and the GSTIN must start with the State's GST code.
+- Checks run on insert and when GSTIN, PAN or State change, so older rows with a wrong GSTIN or
+  no State can still be edited otherwise (the app flags them as "Check GST details").
 
 ## Tenancy and security model
 
@@ -220,4 +231,21 @@ psql -d dpr360_test8 -v ON_ERROR_STOP=1 \
   -f database/phase-8-cloudinary-images.sql \
   -f database/tests/phase-8-cloudinary-images.test.sql
 # last line printed: ALL PHASE 8 TESTS PASSED
+
+createdb dpr360_test9
+psql -d dpr360_test9 -v ON_ERROR_STOP=1 \
+  -f database/tests/supabase-shim.sql \
+  -f database/phase-1-foundation.sql \
+  -f database/phase-2-site-operations.sql \
+  -f database/phase-3-material-purchase.sql \
+  -f database/phase-4-money.sql \
+  -f database/phase-5-reports-rollout.sql \
+  -f database/tests/phase-6-legacy-fixture.sql \
+  -f database/phase-6-masters.sql \
+  -f database/phase-7-remove-audit-log.sql \
+  -f database/phase-8-cloudinary-images.sql \
+  -f database/tests/phase-9-legacy-fixture.sql \
+  -f database/phase-9-gst-states.sql \
+  -f database/tests/phase-9-gst-states.test.sql
+# last line printed: ALL PHASE 9 TESTS PASSED
 ```

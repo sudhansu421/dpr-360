@@ -7,6 +7,7 @@ import { CustomerDialog } from "@/components/masters/CustomersTab";
 import { EmployeeDialog } from "@/components/masters/EmployeesTab";
 import { HeadDialog } from "@/components/masters/HeadsTab";
 import { ProjectDialog } from "@/components/masters/ProjectsTab";
+import { StateDialog } from "@/components/masters/StatesTab";
 import { MaterialDialog } from "@/components/material/MaterialsTab";
 import { PartyDialog } from "@/components/purchase/SuppliersTab";
 import { Button } from "@/components/ui/button";
@@ -213,6 +214,8 @@ function AddDialog({
       );
     case "project":
       return <ProjectDialog project={null} onClose={onClose} onCreated={onCreated} />;
+    case "state":
+      return <StateDialog state={null} onClose={onClose} onCreated={onCreated} />;
   }
 }
 

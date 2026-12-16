@@ -16,11 +16,13 @@ import type { Tables } from "@/integrations/supabase/types";
 export type Customer = Tables<"customers">;
 export type Employee = Tables<"employees">;
 export type ExpenseHead = Tables<"expense_heads">;
+export type State = Tables<"states">;
 
 export const masterKeys = {
   customers: ["customers"] as const,
   employees: ["employees"] as const,
   heads: ["expense-heads"] as const,
+  states: ["states"] as const,
 };
 
 type Opts = { includeInactive?: boolean; enabled?: boolean };
@@ -67,6 +69,32 @@ export function useExpenseHeads(opts: Opts = {}) {
   });
 }
 
+export function useStates(opts: Opts = {}) {
+  return useQuery({
+    enabled: opts.enabled ?? true,
+    staleTime: 5 * 60_000,
+    queryKey: [...masterKeys.states, opts.includeInactive ?? false],
+    queryFn: async () => {
+      let q = supabase.from("states").select("*").order("name");
+      if (!opts.includeInactive) q = q.eq("is_active", true);
+      const { data, error } = await q;
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** A state id's 2-digit GST code, for checking a GSTIN against it. */
+export function useStateCodeOf() {
+  const states = useStates({ includeInactive: true });
+  const byId = new Map((states.data ?? []).map((s) => [s.id, s]));
+  return {
+    stateOf: (id: string | null | undefined) => (id ? byId.get(id) : undefined),
+    codeOf: (id: string) => byId.get(id)?.gst_code,
+    states: states.data ?? [],
+  };
+}
+
 /**
  * Picker options from a master list. A record that has since been made
  * inactive still shows when it is the current value, so editing an old
@@ -93,7 +121,8 @@ export function masterOptions<T extends { id: string; name: string; is_active: b
 // One shape for every master, so one picker can serve them all
 // ---------------------------------------------------------------------------
 
-export type MasterKind = "vendor" | "material" | "customer" | "employee" | "head" | "project";
+export type MasterKind =
+  "vendor" | "material" | "customer" | "employee" | "head" | "project" | "state";
 
 export const MASTER_NOUN: Record<MasterKind, { one: string; many: string }> = {
   vendor: { one: "vendor", many: "vendors" },
@@ -102,6 +131,7 @@ export const MASTER_NOUN: Record<MasterKind, { one: string; many: string }> = {
   employee: { one: "employee", many: "employees" },
   head: { one: "head", many: "heads" },
   project: { one: "project", many: "projects" },
+  state: { one: "state", many: "states" },
 };
 
 /** The Masters tab that holds each kind. */
@@ -112,6 +142,7 @@ export const MASTER_TAB: Record<MasterKind, string> = {
   employee: "employees",
   head: "heads",
   project: "projects",
+  state: "states",
 };
 
 /**
@@ -160,6 +191,7 @@ export function useMasterRows(kind: MasterKind, filter: MasterFilter = {}) {
   const customers = useCustomers({ includeInactive: true, enabled: kind === "customer" });
   const employees = useEmployees({ includeInactive: true, enabled: kind === "employee" });
   const heads = useExpenseHeads({ includeInactive: true, enabled: kind === "head" });
+  const states = useStates({ includeInactive: true, enabled: kind === "state" });
   const { projects, loading: projectsLoading } = useCurrentProject();
 
   let rows: MasterRow[] = [];
@@ -227,6 +259,21 @@ export function useMasterRows(kind: MasterKind, filter: MasterFilter = {}) {
           keywords: h.kind,
           active: h.is_active,
         }));
+      break;
+    case "state":
+      pending = states.isPending;
+      rows = (states.data ?? []).map((st) => ({
+        id: st.id,
+        label: st.name,
+        hint: `${st.gst_code} · ${st.short_code}`,
+        detail: join(
+          `GST code ${st.gst_code}`,
+          st.short_code,
+          st.is_union_territory ? "Union territory" : "State",
+        ),
+        keywords: join(st.gst_code, st.short_code),
+        active: st.is_active,
+      }));
       break;
     case "project":
       pending = projectsLoading;

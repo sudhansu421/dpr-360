@@ -412,6 +412,7 @@ export type Database = {
           org_id: string
           pan: string | null
           phone: string | null
+          state_id: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -429,6 +430,7 @@ export type Database = {
           org_id?: string
           pan?: string | null
           phone?: string | null
+          state_id?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -445,6 +447,7 @@ export type Database = {
           org_id?: string
           pan?: string | null
           phone?: string | null
+          state_id?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -455,6 +458,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "customers_state_fk"
+            columns: ["state_id", "org_id"]
+            isOneToOne: false
+            referencedRelation: "states"
+            referencedColumns: ["id", "org_id"]
           },
         ]
       }
@@ -1250,6 +1260,7 @@ export type Database = {
           org_id: string
           pan: string | null
           phone: string | null
+          state_id: string | null
           updated_at: string
           updated_by: string | null
         }
@@ -1268,6 +1279,7 @@ export type Database = {
           org_id?: string
           pan?: string | null
           phone?: string | null
+          state_id?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -1285,6 +1297,7 @@ export type Database = {
           org_id?: string
           pan?: string | null
           phone?: string | null
+          state_id?: string | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -1295,6 +1308,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "organizations"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "parties_state_fk"
+            columns: ["state_id", "org_id"]
+            isOneToOne: false
+            referencedRelation: "states"
+            referencedColumns: ["id", "org_id"]
           },
         ]
       }
@@ -1826,6 +1846,57 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "roles_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      states: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          gst_code: string
+          id: string
+          is_active: boolean
+          is_union_territory: boolean
+          name: string
+          org_id: string
+          short_code: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          gst_code: string
+          id?: string
+          is_active?: boolean
+          is_union_territory?: boolean
+          name: string
+          org_id?: string
+          short_code: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          gst_code?: string
+          id?: string
+          is_active?: boolean
+          is_union_territory?: boolean
+          name?: string
+          org_id?: string
+          short_code?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "states_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"

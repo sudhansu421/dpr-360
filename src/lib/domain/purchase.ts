@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import { parseAmount } from "@/lib/domain/boq";
 import { isIsoDate } from "@/lib/domain/dates";
+import { normalizeTaxId } from "@/lib/domain/gst";
 
 export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 export const round3 = (n: number) => Math.round((n + Number.EPSILON) * 1000) / 1000;
@@ -125,10 +126,7 @@ export function stockFlag(balance: number, minStock: number): StockFlag {
 
 const optionalText = (max: number) => z.string().trim().max(max, "Too long");
 
-/** Uppercases and strips spaces, the way GSTIN and PAN are usually typed in. */
-export function normalizeTaxId(value: string): string {
-  return value.replace(/\s+/g, "").toUpperCase();
-}
+export { normalizeTaxId };
 
 export const PARTY_KINDS = [
   { value: "supplier", label: "Supplier" },
@@ -148,14 +146,11 @@ export const partySchema = z.object({
     .string()
     .trim()
     .refine((v) => v === "" || z.email().safeParse(v).success, "Enter an email address"),
-  gstin: z
-    .string()
-    .transform(normalizeTaxId)
-    .refine((v) => v === "" || /^[0-9]{2}[0-9A-Z]{13}$/.test(v), "GSTIN has 15 characters"),
-  pan: z
-    .string()
-    .transform(normalizeTaxId)
-    .refine((v) => v === "" || /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(v), "PAN looks like ABCDE1234F"),
+  // Format, PAN match and State match are checked by checkTaxIds() in
+  // gst.ts, which knows the saved values (an older record may keep its own).
+  gstin: z.string().transform(normalizeTaxId),
+  pan: z.string().transform(normalizeTaxId),
+  state_id: z.string().uuid("Pick a state"),
   address: optionalText(400),
 });
 export type PartyForm = z.input<typeof partySchema>;
@@ -168,6 +163,7 @@ export const emptyParty: PartyForm = {
   email: "",
   gstin: "",
   pan: "",
+  state_id: "",
   address: "",
 };
 
@@ -182,6 +178,7 @@ export function partyRow(values: z.output<typeof partySchema>) {
     email: n(values.email),
     gstin: n(values.gstin),
     pan: n(values.pan),
+    state_id: values.state_id,
     address: n(values.address),
   };
 }
