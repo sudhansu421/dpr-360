@@ -16,6 +16,7 @@ applied once, in order, as one migration (applied directly to Supabase so far).
 | `phase-8-cloudinary-images.sql` | New DPR photos and company logos go to Cloudinary and are stored as `cloudinary:<public_id>`. Widens `dpr_photos.photo_path_matches` and `org_settings.logo_path_in_org_folder` so a Cloudinary ref must sit in `nirvanta/<org_id>/dpr/<project_id>/<dpr_id>/` or `nirvanta/<org_id>/logo/`. Older Supabase Storage paths still pass |
 | `phase-9-gst-states.sql` | State master (`states`: name, GST state code, short code, union territory flag; 38 Indian states / UTs seeded per org), a required State on vendors and customers (filled from the GSTIN for existing rows), and GSTIN / PAN checks to the GST portal format incl. the check character, PAN inside the GSTIN and state code match (`is_valid_gstin`, `is_valid_pan`, `tg_check_tax_ids`) |
 | `phase-10-unique-gstin.sql` | No two vendors (or two customers) of an org may share a GSTIN (`tg_unique_gstin`, checked when a GSTIN is added or changed). Several may share a PAN with different GSTINs; a vendor and a customer may share a GSTIN |
+| `phase-11-no-negative-cash.sql` | No cash book mode (cash in hand, bank, UPI, cheque) may go below zero on any date (`tg_cash_balance` / `check_cash_balance`). Covers money out, edits, deletes of money in, and approved payments posted to cash. Changes that only raise a balance are always allowed |
 
 ## Phase 2 rules worth knowing
 
@@ -115,6 +116,16 @@ applied once, in order, as one migration (applied directly to Supabase so far).
   must equal characters 3-12 of the GSTIN and the GSTIN must start with the State's GST code.
 - Checks run on insert and when GSTIN, PAN or State change, so older rows with a wrong GSTIN or
   no State can still be edited otherwise (the app flags them as "Check GST details").
+
+## Phase 11 rules worth knowing
+
+- Each mode of a site's cash book has its own running balance, ordered by date and then by
+  entry time, as the cash book shows it. A write that takes any of them below zero, on its date
+  or any later one, fails with `negative_balance` and a hint naming the mode, date and amount.
+- Approving a payment marked "post to cash" (or saving one that is approved at once) fails the
+  same way when that mode has too little money; the payment is not saved or approved.
+- Sites already negative before phase 11 are not blocked from being fixed: money in, deleting
+  or reducing money out, and edits that don't touch amount, mode, kind or date always go through.
 
 ## Tenancy and security model
 
@@ -255,4 +266,10 @@ psql -d dpr360_test9 -v ON_ERROR_STOP=1 \
   -f database/phase-10-unique-gstin.sql \
   -f database/tests/phase-10-unique-gstin.test.sql
 # last line printed: ALL PHASE 10 TESTS PASSED
+
+# Phase 11: same database, then
+psql -d dpr360_test9 -v ON_ERROR_STOP=1 \
+  -f database/phase-11-no-negative-cash.sql \
+  -f database/tests/phase-11-no-negative-cash.test.sql
+# last line printed: ALL PHASE 11 TESTS PASSED
 ```

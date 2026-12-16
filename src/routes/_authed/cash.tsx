@@ -63,12 +63,14 @@ import { downloadCsv } from "@/lib/device";
 import { formatDate, monthBounds, monthLabel, monthOf, shiftMonth } from "@/lib/domain/dates";
 import { friendlyError } from "@/lib/domain/errors";
 import {
+  BALANCE_LABEL,
   cashEntrySchema,
   cashRow,
   cashTotals,
   emptyCashEntry,
   PAY_MODE_LABEL,
   PAY_MODES,
+  spendable,
   withRunningBalance,
   type CashEntryForm,
 } from "@/lib/domain/finance";
@@ -461,10 +463,24 @@ function CashEntryDialog({
   const headName = heads.data?.find((h) => h.id === form.head_id)?.name ?? "";
   const forLabour = form.kind === "out" && /labour/i.test(headName);
 
+  // Balance of the picked mode as of today, for money out
+  const balances = useCashSummary(project.id, today, today);
+  const closing = balances.data?.find((m) => m.mode === form.mode)?.closing;
+  const available =
+    form.kind === "out" && closing !== undefined
+      ? spendable(closing, form.mode, entry ? { ...entry, kind } : null)
+      : undefined;
+  const amountNum = Number(form.amount);
+  const short = available !== undefined && amountNum > 0 && amountNum > available;
+
   const save = useMutation({
     mutationFn: async () => {
       const parsed = cashEntrySchema(today).safeParse(form);
       if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Check the form.");
+      if (short)
+        throw new Error(
+          `Not enough ${BALANCE_LABEL[form.mode]}. Only ${formatInr(Math.max(available ?? 0, 0))} is available. Add the money in first, or lower the amount.`,
+        );
       const values = cashRow(form);
       if (entry) {
         const { error: e, count } = await supabase
@@ -520,6 +536,13 @@ function CashEntryDialog({
                 value={form.amount}
                 onChange={(e) => set("amount", e.target.value)}
               />
+              {available !== undefined ? (
+                <p
+                  className={`text-xs ${short || available <= 0 ? "text-destructive" : "text-muted-foreground"}`}
+                >
+                  Available {BALANCE_LABEL[form.mode]}: {formatInr(available)}
+                </p>
+              ) : null}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ce-date">Date</Label>
