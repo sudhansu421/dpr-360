@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Pencil, Plus } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { TaxFields, useTaxIdChecks } from "@/components/masters/TaxFields";
@@ -35,7 +35,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/lib/domain/errors";
-import { taxIdFlag } from "@/lib/domain/gst";
+import { gstinOwners, taxIdFlag } from "@/lib/domain/gst";
 import {
   emptyParty,
   PARTY_KIND_LABEL,
@@ -53,6 +53,7 @@ export function SuppliersTab({ noun = "vendor" }: { noun?: "vendor" | "supplier"
   const plural = noun === "party" ? "parties" : `${noun}s`;
   const { can } = useSession();
   const parties = useParties({ includeInactive: true });
+  const takenBy = useMemo(() => gstinOwners(parties.data), [parties.data]);
   const { codeOf, stateOf } = useStateCodeOf();
   const [editing, setEditing] = useState<Party | "new" | null>(null);
   const [search, setSearch] = useState("");
@@ -122,7 +123,7 @@ export function SuppliersTab({ noun = "vendor" }: { noun?: "vendor" | "supplier"
                     <TaxCell
                       gstin={p.gstin}
                       state={stateOf(p.state_id)}
-                      flag={taxIdFlag(p, codeOf)}
+                      flag={taxIdFlag(p, codeOf, (g) => takenBy(g, p.id))}
                     />
                   </TableCell>
                   <TableCell>
@@ -197,7 +198,9 @@ export function PartyDialog({
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof PartyForm>(k: K, v: PartyForm[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
-  const tax = useTaxIdChecks(form, party);
+  const all = useParties({ includeInactive: true });
+  const takenBy = useMemo(() => gstinOwners(all.data, party?.id), [all.data, party]);
+  const tax = useTaxIdChecks(form, party, takenBy);
 
   const save = useMutation({
     mutationFn: async () => {

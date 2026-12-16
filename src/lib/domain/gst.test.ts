@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   checkTaxIds,
+  gstinOwners,
   gstinCheckChar,
   gstinError,
   isValidGstin,
@@ -73,5 +74,47 @@ describe("checkTaxIds", () => {
     );
     expect(taxIdFlag({ gstin: null, pan: null, state_id: null }, codeOf)).toBe("State not set.");
     expect(taxIdFlag({ gstin: "27AAPFU0939F1ZV", pan: null, state_id: "mh" }, codeOf)).toBeNull();
+  });
+});
+
+describe("duplicate GSTIN", () => {
+  const rows = [
+    { id: "a", name: "Sudhansu Mohapatra", gstin: "29COGPN2751D1ZX" },
+    { id: "b", name: "Parshuram Mishra", gstin: "29cogpn2751d1zx" },
+    { id: "c", name: "Branch", gstin: "21ABCPM1234F1ZF" },
+  ];
+  it("finds another record with the same GSTIN", () => {
+    const takenBy = gstinOwners(rows);
+    expect(takenBy("29COGPN2751D1ZX", "b")).toBe("Sudhansu Mohapatra");
+    expect(takenBy("21ABCPM1234F1ZF", "c")).toBeUndefined();
+    expect(takenBy("21ABCPM1234F1ZF")).toBe("Branch");
+  });
+  it("blocks a new duplicate but allows the same PAN with another GSTIN", () => {
+    const takenBy = gstinOwners(rows);
+    const dup = checkTaxIds(
+      { gstin: "21ABCPM1234F1ZF", pan: "", stateId: "od" },
+      codeOf,
+      undefined,
+      takenBy,
+    );
+    expect(dup.errors.gstin).toMatch(/Branch already has this GSTIN/);
+    const samePan = checkTaxIds(
+      { gstin: "19ABCPM1234F1Z0", pan: "ABCPM1234F", stateId: "wb" },
+      codeOf,
+      undefined,
+      takenBy,
+    );
+    expect(samePan.errors).toEqual({});
+  });
+  it("only warns about a duplicate saved earlier", () => {
+    const saved = { gstin: "29COGPN2751D1ZX", pan: "COGPN2751D", stateId: "ka" };
+    const p = checkTaxIds(
+      saved,
+      () => "29",
+      saved,
+      (g) => gstinOwners(rows, "b")(g),
+    );
+    expect(p.errors).toEqual({});
+    expect(p.warnings.gstin).toMatch(/Sudhansu Mohapatra/);
   });
 });

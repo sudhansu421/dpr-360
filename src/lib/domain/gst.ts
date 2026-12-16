@@ -103,6 +103,8 @@ export function checkTaxIds(
   raw: TaxIdValues,
   stateCodeOf: (stateId: string) => string | undefined,
   saved?: TaxIdValues,
+  /** Name of another record of the same kind that has this GSTIN, if any. */
+  gstinTakenBy?: (gstin: string) => string | undefined,
 ): TaxIdProblems {
   const v = {
     gstin: normalizeTaxId(raw.gstin),
@@ -131,6 +133,13 @@ export function checkTaxIds(
   if (!v.stateId) out.errors.stateId = "Pick a state.";
 
   if (v.gstin && !gErr) {
+    const taken = gstinTakenBy?.(v.gstin);
+    if (taken)
+      put(
+        "gstin",
+        changed.gstin,
+        `${taken} already has this GSTIN. A second vendor or customer can't use the same GSTIN.`,
+      );
     const gstinPan = v.gstin.slice(2, 12);
     if (v.pan && !pErr && v.pan !== gstinPan)
       put("pan", anyChanged, `PAN must match the GSTIN (${gstinPan}).`);
@@ -152,11 +161,32 @@ export function checkTaxIds(
 export function taxIdFlag(
   row: { gstin: string | null; pan: string | null; state_id?: string | null },
   stateCodeOf: (stateId: string) => string | undefined,
+  gstinTakenBy?: (gstin: string) => string | undefined,
 ): string | null {
   if (!row.state_id) return "State not set.";
   const p = checkTaxIds(
     { gstin: row.gstin ?? "", pan: row.pan ?? "", stateId: row.state_id ?? "" },
     stateCodeOf,
+    undefined,
+    gstinTakenBy,
   );
   return p.errors.gstin ?? p.errors.pan ?? p.errors.stateId ?? null;
+}
+
+/**
+ * For a list of vendors (or customers): who else has a GSTIN, leaving out
+ * `selfId`. Several records may share a PAN, but not a GSTIN.
+ */
+export function gstinOwners(
+  rows: { id: string; name: string; gstin: string | null }[] | undefined,
+  selfId?: string,
+) {
+  const owners = new Map<string, { id: string; name: string }[]>();
+  for (const r of rows ?? []) {
+    const g = normalizeTaxId(r.gstin);
+    if (!g) continue;
+    owners.set(g, [...(owners.get(g) ?? []), { id: r.id, name: r.name }]);
+  }
+  return (gstin: string, self = selfId) =>
+    owners.get(normalizeTaxId(gstin))?.find((o) => o.id !== self)?.name;
 }
