@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { PickerOption } from "@/components/app/SearchPicker";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentProject } from "@/lib/current-project";
+import { designationMatches } from "@/lib/domain/masters";
 import { PARTY_KIND_LABEL } from "@/lib/domain/purchase";
 import { useMaterials, useParties } from "@/lib/material-data";
 import type { Tables } from "@/integrations/supabase/types";
@@ -113,11 +114,18 @@ export const MASTER_TAB: Record<MasterKind, string> = {
   project: "projects",
 };
 
-/** Contractors are vendors, but a picker for them should say "contractor". */
-export function nounFor(kind: MasterKind, filter: { vendorType?: string } = {}) {
-  return kind === "vendor" && filter.vendorType === "contractor"
-    ? { one: "contractor", many: "contractors" }
-    : MASTER_NOUN[kind];
+/**
+ * Contractors are vendors, but a picker for them should say "contractor";
+ * a picker for one employee role says that role ("site engineer").
+ */
+export function nounFor(kind: MasterKind, filter: MasterFilter = {}) {
+  if (kind === "vendor" && filter.vendorType === "contractor")
+    return { one: "contractor", many: "contractors" };
+  if (kind === "employee" && filter.roles?.length === 1) {
+    const one = (filter.roles[0] ?? "employee").toLowerCase();
+    return { one, many: `${one}s` };
+  }
+  return MASTER_NOUN[kind];
 }
 
 export interface MasterFilter {
@@ -125,6 +133,8 @@ export interface MasterFilter {
   vendorType?: "supplier" | "contractor";
   /** head: expense (money out) or income (money in). */
   headKind?: "expense" | "income";
+  /** employee: only these designations (see EMPLOYEE_ROLES). */
+  roles?: readonly string[];
 }
 
 export interface MasterRow {
@@ -137,6 +147,8 @@ export interface MasterRow {
   /** Extra words the picker search matches. */
   keywords: string;
   active: boolean;
+  /** Outside the picker's role filter: shown only while it is the current value. */
+  offRole?: boolean;
 }
 
 const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ");
@@ -201,6 +213,7 @@ export function useMasterRows(kind: MasterKind, filter: MasterFilter = {}) {
         detail: join(e.designation, e.code, e.phone),
         keywords: join(e.designation, e.code),
         active: e.is_active,
+        ...(designationMatches(e.designation, filter.roles) ? {} : { offRole: true }),
       }));
       break;
     case "head":
@@ -235,10 +248,14 @@ export function rowsToOptions(
   current: string | null | undefined,
 ): PickerOption[] {
   return rows
-    .filter((r) => r.active || r.id === current)
+    .filter((r) => (r.active && !r.offRole) || r.id === current)
     .map((r): PickerOption => ({
       id: r.id,
-      label: r.active ? r.label : `${r.label} (inactive)`,
+      label: !r.active
+        ? `${r.label} (inactive)`
+        : r.offRole
+          ? `${r.label} (other designation)`
+          : r.label,
       ...(r.hint ? { hint: r.hint } : {}),
       ...(r.keywords ? { keywords: r.keywords } : {}),
     }));

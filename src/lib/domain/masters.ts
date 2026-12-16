@@ -57,6 +57,61 @@ export const DESIGNATIONS = [
   "Office Staff",
 ];
 
+/**
+ * Which designations each role-specific employee field accepts. A picker for
+ * one of these fields lists only employees whose designation matches, and
+ * "Add new" fills in the first designation.
+ */
+export const EMPLOYEE_ROLES = {
+  siteEngineer: ["Site Engineer"],
+  projectManager: ["Project Manager"],
+  /** Who may be named as the author of a DPR: the site staff. */
+  dprPreparer: ["Site Engineer", "Site In-charge", "Supervisor", "Project Manager"],
+} as const satisfies Record<string, readonly string[]>;
+
+const normDesignation = (v: string | null | undefined) =>
+  ` ${(v ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()} `;
+
+/**
+ * True when a designation is one of the roles. Matching ignores case and
+ * punctuation and accepts a prefix such as "Senior Site Engineer".
+ */
+export function designationMatches(
+  designation: string | null | undefined,
+  roles: readonly string[] | undefined,
+) {
+  if (!roles || roles.length === 0) return true;
+  const d = normDesignation(designation);
+  if (d.trim() === "") return false;
+  return roles.some((r) => d.endsWith(normDesignation(r)));
+}
+
+/** "Site Engineer", or "Site Engineer, Supervisor or Project Manager". */
+export function rolesLabel(roles: readonly string[]) {
+  return roles.length <= 1
+    ? (roles[0] ?? "")
+    : `${roles.slice(0, -1).join(", ")} or ${roles[roles.length - 1]}`;
+}
+
+/**
+ * Error text when a picked employee doesn't hold the role, or null. Only a
+ * value that changed is checked, so an older record can still be saved as is.
+ */
+export function employeeRoleError(
+  employees: { id: string; designation: string | null }[] | undefined,
+  id: string,
+  saved: string,
+  roles: readonly string[],
+) {
+  if (!id || id === saved || !employees) return null;
+  const e = employees.find((x) => x.id === id);
+  if (!e || designationMatches(e.designation, roles)) return null;
+  return `Pick an employee whose designation is ${rolesLabel(roles)}.`;
+}
+
 export const employeeSchema = z.object({
   name: z.string().trim().min(2, "At least 2 characters").max(120, "Too long"),
   code: optionalText(30),
