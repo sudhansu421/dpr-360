@@ -44,6 +44,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { PROJECTS_QUERY_KEY, useCurrentProject, type Project } from "@/lib/current-project";
 import { friendlyError } from "@/lib/domain/errors";
+import { EMPLOYEE_ROLES, employeeRoleError } from "@/lib/domain/masters";
 import {
   emptyProjectForm,
   formatInr,
@@ -51,6 +52,7 @@ import {
   projectFormSchema,
   type ProjectFormValues,
 } from "@/lib/domain/project";
+import { useEmployees } from "@/lib/master-data";
 import { useSession } from "@/lib/session";
 
 function toForm(p: Project): ProjectFormValues {
@@ -231,6 +233,7 @@ export function ProjectDialog({
   const { setCurrent, projects } = useCurrentProject();
   const [form, setForm] = useState<ProjectFormValues>(project ? toForm(project) : emptyProjectForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const employees = useEmployees({ includeInactive: true });
 
   const set = <K extends keyof ProjectFormValues>(key: K, value: ProjectFormValues[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -242,6 +245,26 @@ export function ProjectDialog({
         const next: Record<string, string> = {};
         for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.message;
         setErrors(next);
+        throw new Error("invalid");
+      }
+      const saved = project ? toForm(project) : emptyProjectForm;
+      const roleErrors: Record<string, string> = {};
+      const eng = employeeRoleError(
+        employees.data,
+        form.engineer_id,
+        saved.engineer_id,
+        EMPLOYEE_ROLES.siteEngineer,
+      );
+      if (eng) roleErrors["engineer_id"] = eng;
+      const pm = employeeRoleError(
+        employees.data,
+        form.pm_id,
+        saved.pm_id,
+        EMPLOYEE_ROLES.projectManager,
+      );
+      if (pm) roleErrors["pm_id"] = pm;
+      if (Object.keys(roleErrors).length > 0) {
+        setErrors(roleErrors);
         throw new Error("invalid");
       }
       setErrors({});
@@ -293,6 +316,7 @@ export function ProjectDialog({
     label: string,
     kind: "customer" | "employee",
     placeholder: string,
+    roles?: readonly string[],
   ) => (
     <div className="space-y-1.5">
       <Label htmlFor={`pf-${key}`}>{label}</Label>
@@ -304,6 +328,7 @@ export function ProjectDialog({
           onChange={(id) => set(key, id)}
           placeholder={placeholder}
           invalid={Boolean(errors[key])}
+          {...(roles ? { roles } : {})}
         />
         {form[key] ? (
           <Button type="button" variant="ghost" size="sm" onClick={() => set(key, "")}>
@@ -360,9 +385,16 @@ export function ProjectDialog({
               "engineer_id",
               "Site engineer (printed on DPR)",
               "employee",
-              "Pick an employee",
+              "Pick a site engineer",
+              EMPLOYEE_ROLES.siteEngineer,
             )}
-            {picker("pm_id", "Project manager (printed on DPR)", "employee", "Pick an employee")}
+            {picker(
+              "pm_id",
+              "Project manager (printed on DPR)",
+              "employee",
+              "Pick a project manager",
+              EMPLOYEE_ROLES.projectManager,
+            )}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>

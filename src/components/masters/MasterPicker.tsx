@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { rolesLabel } from "@/lib/domain/masters";
 import {
   MASTER_TAB,
   nounFor,
@@ -71,6 +72,7 @@ export function useMasterActions(kind: MasterKind, opts: ActionOptions) {
   const filter: MasterFilter = {
     ...(opts.vendorType ? { vendorType: opts.vendorType } : {}),
     ...(opts.headKind ? { headKind: opts.headKind } : {}),
+    ...(opts.roles ? { roles: opts.roles } : {}),
   };
   const dialogs: ReactNode = (
     <>
@@ -109,6 +111,7 @@ export function MasterPicker({
   className,
   vendorType,
   headKind,
+  roles,
   hintFor,
   extraOptions = [],
 }: {
@@ -121,6 +124,8 @@ export function MasterPicker({
   className?: string;
   vendorType?: "supplier" | "contractor";
   headKind?: "expense" | "income";
+  /** employee: list only these designations (see EMPLOYEE_ROLES). */
+  roles?: readonly string[];
   /** Replace the small text next to a name, e.g. stock on hand for a material. */
   hintFor?: (id: string) => string | undefined;
   /** Options shown first, such as "None". */
@@ -129,6 +134,7 @@ export function MasterPicker({
   const filter: MasterFilter = {
     ...(vendorType ? { vendorType } : {}),
     ...(headKind ? { headKind } : {}),
+    ...(roles ? { roles } : {}),
   };
   const { rows } = useMasterRows(kind, filter);
   const { actions, dialogs, canAdd } = useMasterActions(kind, {
@@ -188,7 +194,14 @@ function AddDialog({
     case "customer":
       return <CustomerDialog customer={null} onClose={onClose} onCreated={onCreated} />;
     case "employee":
-      return <EmployeeDialog employee={null} onClose={onClose} onCreated={onCreated} />;
+      return (
+        <EmployeeDialog
+          employee={null}
+          onClose={onClose}
+          onCreated={onCreated}
+          {...(filter.roles?.[0] ? { defaultDesignation: filter.roles[0] } : {})}
+        />
+      );
     case "head":
       return (
         <HeadDialog
@@ -222,7 +235,9 @@ function ListDialog({
   const [search, setSearch] = useState("");
   const q = search.trim().toLowerCase();
   const list = rows.filter(
-    (r) => !q || `${r.label} ${r.detail} ${r.keywords}`.toLowerCase().includes(q),
+    (r) =>
+      (!r.offRole || r.id === current) &&
+      (!q || `${r.label} ${r.detail} ${r.keywords}`.toLowerCase().includes(q)),
   );
   const noun = nounFor(kind, filter);
   const canOpenMasters = can("masters", "v") || (kind === "project" && can("projects", "v"));
@@ -233,6 +248,9 @@ function ListDialog({
           <DialogTitle className="capitalize">All {noun.many}</DialogTitle>
           <DialogDescription>
             Pick one to use it. Inactive records are greyed out and can't be picked.
+            {filter.roles?.length
+              ? ` Only employees whose designation is ${rolesLabel(filter.roles)} are listed.`
+              : ""}
           </DialogDescription>
         </DialogHeader>
         <Input

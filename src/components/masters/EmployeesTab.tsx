@@ -141,10 +141,13 @@ export function EmployeeDialog({
   employee,
   onClose,
   onCreated,
+  defaultDesignation,
 }: {
   employee: Employee | null;
   onClose: () => void;
   onCreated?: (id: string) => void;
+  /** For a new employee added from a role picker, e.g. "Site Engineer". */
+  defaultDesignation?: string;
 }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<EmployeeForm>(
@@ -156,7 +159,7 @@ export function EmployeeDialog({
           phone: employee.phone ?? "",
           email: employee.email ?? "",
         }
-      : emptyEmployee,
+      : { ...emptyEmployee, designation: defaultDesignation ?? "" },
   );
   const [active, setActive] = useState(employee?.is_active ?? true);
   const [error, setError] = useState<string | null>(null);

@@ -39,6 +39,7 @@ import {
   type DprItemForm,
 } from "@/lib/domain/dpr";
 import { friendlyError } from "@/lib/domain/errors";
+import { designationMatches, EMPLOYEE_ROLES, employeeRoleError } from "@/lib/domain/masters";
 import { addDprPhotos, MAX_PHOTOS } from "@/lib/dpr-photos";
 import { useEmployees } from "@/lib/master-data";
 import { siteKeys, useBoq, useToday, type BoqProgressRow } from "@/lib/site-data";
@@ -70,7 +71,12 @@ export function DprForm({
   useEffect(() => {
     if (!defaultPreparerName || !employees.data) return;
     const name = defaultPreparerName.trim().toLowerCase();
-    const match = employees.data.find((e) => e.is_active && e.name.trim().toLowerCase() === name);
+    const match = employees.data.find(
+      (e) =>
+        e.is_active &&
+        e.name.trim().toLowerCase() === name &&
+        designationMatches(e.designation, EMPLOYEE_ROLES.dprPreparer),
+    );
     if (match) setForm((f) => (f.prepared_by_id ? f : { ...f, prepared_by_id: match.id }));
   }, [defaultPreparerName, employees.data]);
   const boqById = useMemo(
@@ -124,6 +130,16 @@ export function DprForm({
         const next: Errors = {};
         for (const issue of parsed.error.issues) next[issue.path.join(".")] ??= issue.message;
         setErrors(next);
+        throw new Error("invalid");
+      }
+      const preparerError = employeeRoleError(
+        employees.data,
+        form.prepared_by_id,
+        initial.prepared_by_id,
+        EMPLOYEE_ROLES.dprPreparer,
+      );
+      if (preparerError) {
+        setErrors({ prepared_by_id: preparerError });
         throw new Error("invalid");
       }
       setErrors({});
@@ -237,9 +253,12 @@ export function DprForm({
               id="dpr-by"
               kind="employee"
               value={form.prepared_by_id}
-              placeholder="Pick an employee"
+              placeholder="Pick the site engineer or supervisor"
+              roles={EMPLOYEE_ROLES.dprPreparer}
+              invalid={Boolean(errors["prepared_by_id"])}
               onChange={(id) => set("prepared_by_id", id)}
             />
+            {err("prepared_by_id")}
           </div>
         </CardContent>
       </Card>
