@@ -27,6 +27,28 @@ export const PAY_MODE_LABEL: Record<string, string> = Object.fromEntries(
   PAY_MODES.map((m) => [m.value, m.label]),
 );
 
+/** What each cash book mode's balance is called ("Not enough cash in hand"). */
+export const BALANCE_LABEL: Record<string, string> = {
+  cash: "cash in hand",
+  bank: "bank balance",
+  upi: "UPI balance",
+  cheque: "cheque balance",
+};
+
+/**
+ * How much can still go out in a mode today. When editing a money-out row
+ * of the same mode, its current amount is already in the balance, so it is
+ * added back. The database checks every later date too (phase 11).
+ */
+export function spendable(
+  closing: number,
+  mode: string,
+  editing?: { kind: string; mode: string; amount: number } | null,
+): number {
+  const back = editing && editing.kind === "out" && editing.mode === mode ? editing.amount : 0;
+  return Math.round((closing + back) * 100) / 100;
+}
+
 /** Category the database uses for cash rows posted from an approved payment. */
 export const PAYMENT_CATEGORY = "Payment to party";
 

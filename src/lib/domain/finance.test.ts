@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  spendable,
   billRow,
   billSchema,
   billStatus,
@@ -57,6 +58,18 @@ describe("cash book", () => {
       ref: "  ",
     });
     expect(row).toMatchObject({ amount: 2000, worker_id: null, ref: null, cost_code_id: null });
+  });
+});
+
+describe("spendable", () => {
+  it("is the closing balance for a new entry", () => {
+    expect(spendable(1000, "cash")).toBe(1000);
+    expect(spendable(-10000, "cash")).toBe(-10000);
+  });
+  it("adds back the amount of the money-out row being edited in the same mode", () => {
+    expect(spendable(200, "cash", { kind: "out", mode: "cash", amount: 300 })).toBe(500);
+    expect(spendable(200, "bank", { kind: "out", mode: "cash", amount: 300 })).toBe(200);
+    expect(spendable(200, "cash", { kind: "in", mode: "cash", amount: 300 })).toBe(200);
   });
 });
 
